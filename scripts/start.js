@@ -17,3 +17,19 @@ function stopAll(code) {
   process.exit(code);
 }
 
+children.forEach((child, index) => {
+  const [name] = processes[index];
+
+  child.on("error", (error) => {
+    console.error(`Could not start the ${name}: ${error.message}`);
+    stopAll(1);
+  });
+
+  child.on("exit", (code) => {
+    if (!stopping) console.error(`The ${name} stopped.`);
+    stopAll(code ?? 1);
+  });
+});
+
+process.on("SIGINT", () => stopAll(0));
+process.on("SIGTERM", () => stopAll(0));
