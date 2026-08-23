@@ -19,3 +19,21 @@ function findPhp() {
     if (existsSync(candidate)) return candidate;
   }
 
+  return null;
+}
+
+const php = findPhp();
+
+if (!php) {
+  console.error("Could not find PHP. Install XAMPP, or add your PHP folder to PATH.");
+  process.exit(1);
+}
+
+const child = spawn(php, process.argv.slice(2), { stdio: "inherit" });
+
+child.on("error", (error) => {
+  console.error(`Could not start PHP at ${php}: ${error.message}`);
+  process.exit(1);
+});
+
+child.on("exit", (code, signal) => process.exit(signal ? 1 : (code ?? 0)));
