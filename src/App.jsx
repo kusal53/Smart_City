@@ -29,3 +29,35 @@ function landingPath() {
   return "/login";
 }
 
+function DashboardEntry() {
+  return getUser()?.role === "authority" ? <Navigate to="/authority" replace /> : <Dashboard />;
+}
+
+function App() {
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    loadSession()
+      .catch(() => {})
+      .finally(() => setReady(true));
+  }, []);
+
+  // PHP commits alerts to MySQL. This short cursor poll keeps the feed and badge
+  // current and can raise a browser notification while the app is in the background.
+  useEffect(() => {
+    if (!ready) return;
+
+    let active = true;
+    let polling = false;
+    let cursor = null;
+    let observedUserId = null;
+    let lastPollAt = 0;
+
+    const check = async () => {
+      const user = getUser();
+      if (!user) {
+        cursor = null;
+        observedUserId = null;
+        return;
+      }
+
