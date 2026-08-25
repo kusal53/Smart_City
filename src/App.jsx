@@ -61,3 +61,22 @@ function App() {
         return;
       }
 
+      const userId = Number(user.id);
+      if (observedUserId !== userId) {
+        observedUserId = userId;
+        cursor = null;
+      }
+
+      if (polling) return;
+      if (document.visibilityState === "hidden" && Date.now() - lastPollAt < BACKGROUND_NOTIFICATION_POLL_MS) return;
+
+      polling = true;
+      lastPollAt = Date.now();
+      try {
+        const data = await getNotificationUpdates(cursor);
+        if (!active) return;
+        cursor = data.cursor;
+
+        if (data.notifications.length) {
+          window.dispatchEvent(new CustomEvent("ck-notifications", { detail: data.notifications }));
+
