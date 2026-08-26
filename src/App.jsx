@@ -80,3 +80,39 @@ function App() {
         if (data.notifications.length) {
           window.dispatchEvent(new CustomEvent("ck-notifications", { detail: data.notifications }));
 
+          if (getSettings().push_notifications && document.visibilityState === "hidden" && "Notification" in window && Notification.permission === "granted") {
+            for (const notification of data.notifications) {
+              const desktop = new Notification(notification.title, {
+                body: notification.body,
+                icon: "/favicon.svg",
+                tag: `ck-${notification.id}`,
+              });
+              desktop.onclick = () => {
+                window.focus();
+                markNotificationRead(notification.id)
+                  .catch(() => {})
+                  .finally(() => window.location.assign(notification.report_id ? `/comment/${notification.report_id}` : "/notifications"));
+              };
+            }
+          }
+        }
+      } catch {
+        // A brief network or sign-in transition failure is recovered on the next poll.
+      } finally {
+        polling = false;
+      }
+    };
+
+    check();
+    const timer = setInterval(check, NOTIFICATION_POLL_MS);
+    document.addEventListener("visibilitychange", check);
+    window.addEventListener("ck-change", check);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+      document.removeEventListener("visibilitychange", check);
+      window.removeEventListener("ck-change", check);
+    };
+  }, [ready]);
+
