@@ -116,3 +116,32 @@ function App() {
     };
   }, [ready]);
 
+  if (!ready) return <div className="min-h-screen bg-gray-50" />;
+
+  return (
+    <BrowserRouter>
+      <LiveNotificationToast />
+      <Routes>
+        <Route path="/" element={<Navigate to={landingPath()} replace />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
+        <Route path="/verify-login" element={<VerifyEmail mode="login" />} />
+        <Route path="/forgotPassword" element={<ForgotPassword />} />
+
+        <Route path="/dashboard" element={<RequireAuth><DashboardEntry /></RequireAuth>} />
+        <Route path="/authority" element={<RequireAuth><RequireAuthority><AuthorityDashboard /></RequireAuthority></RequireAuth>} />
+        <Route path="/my-issues" element={<RequireAuth><MyIssues /></RequireAuth>} />
+        <Route path="/newReport" element={<RequireAuth><NewReport /></RequireAuth>} />
+        <Route path="/comment/:id" element={<RequireAuth><Comment /></RequireAuth>} />
+        <Route path="/notifications" element={<RequireAuth><Notifications /></RequireAuth>} />
+        <Route path="/profile" element={<RequireAuth><Profile /></RequireAuth>} />
+        <Route path="/accountSetting" element={<RequireAuth><AccountSettings /></RequireAuth>} />
+
+        <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+
+export default App;
