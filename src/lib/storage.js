@@ -68,3 +68,41 @@ export function mobileProblem(mobile) {
   return "";
 }
 
+export function initials(name = "") {
+  return name
+    .split(" ")
+    .filter(Boolean)
+    .map((p) => p[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+export function timeAgo(dateStr) {
+  const diff = Math.floor((Date.now() - new Date(dateStr).getTime()) / 1000);
+  if (diff < 3600) return `${Math.max(1, Math.floor(diff / 60))}m ago`;
+  if (diff < 86400) return `${Math.floor(diff / 3600)}h ago`;
+  return `${Math.floor(diff / 86400)}d ago`;
+}
+
+export function formatDate(dateStr) {
+  return new Date(dateStr).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
+}
+
+/* ---------------- api ---------------- */
+
+// True once a request has failed to reach the API at all, as opposed to being
+// answered with an error. The sign-in and sign-up screens read it so an API that is
+// not running reads as exactly that, rather than as a rejected password.
+let offline = false;
+
+export function isApiOffline() {
+  return offline;
+}
+
+function setOffline(next) {
+  if (offline === next) return;
+  offline = next;
+  changed();
+}
+
