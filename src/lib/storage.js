@@ -106,3 +106,42 @@ function setOffline(next) {
   changed();
 }
 
+function unreachable() {
+  setOffline(true);
+  const error = new Error("The server could not be reached. Check that the PHP API is running.");
+  error.offline = true;
+  return error;
+}
+
+// Cheap probe so the auth screens can warn before a form is filled in. Any answer
+// at all means the API is up, including one that refuses the request.
+export async function pingApi() {
+  try {
+    await request("/wards");
+    return true;
+  } catch (error) {
+    return !error.offline;
+  }
+}
+
+async function request(path, { method = "GET", body } = {}) {
+  let response;
+
+  try {
+    response = await fetch(API + path, {
+      method,
+      headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      credentials: "same-origin",
+    });
+  } catch {
+    throw unreachable();
+  }
+
+  // In development the Vite proxy sits in front of PHP, so a dead API arrives as a
+  // 502 from Vite rather than as a failed fetch. A real deployment behind Apache or
+  // nginx answers the same way. Either is the API being down, not a rejected request.
+  if (response.status === 502 || response.status === 503 || response.status === 504) {
+    throw unreachable();
+  }
+
