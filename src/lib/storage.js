@@ -179,3 +179,45 @@ let currentSettings = { ...defaultSettings };
 let pendingEmail = null;
 let pendingLoginEmail = null;
 
+function setSession(user, settings) {
+  if (currentUser?.id !== user?.id) unread = 0;
+  currentUser = user;
+  currentSettings = { ...defaultSettings, ...(settings || {}) };
+  if (user) {
+    pendingEmail = null;
+    pendingLoginEmail = null;
+  }
+  changed();
+}
+
+// The address a half-finished sign-up is waiting on, or null when there is none. The
+// API is the one that remembers which account it belongs to; this is only what the
+// confirmation screen puts on the page.
+export function getPendingEmail() {
+  return pendingEmail;
+}
+
+export function getPendingLoginEmail() {
+  return pendingLoginEmail;
+}
+
+function setPendingEmail(email) {
+  pendingEmail = email || null;
+  if (email) pendingLoginEmail = null;
+  changed();
+}
+
+function setPendingLoginEmail(email) {
+  pendingLoginEmail = email || null;
+  if (email) pendingEmail = null;
+  changed();
+}
+
+export function getUser() {
+  return currentUser;
+}
+
+export function getSettings() {
+  return currentSettings;
+}
+
