@@ -145,3 +145,37 @@ async function request(path, { method = "GET", body } = {}) {
     throw unreachable();
   }
 
+  setOffline(false);
+
+  const data = await response.json().catch(() => null);
+
+  if (!response.ok) throw new Error(data?.message || "Something went wrong. Please try again.");
+  return data;
+}
+
+function query(params) {
+  const search = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => {
+    if (value !== undefined && value !== null && value !== "" && value !== "all") search.set(key, value);
+  });
+  const string = search.toString();
+  return string ? `?${string}` : "";
+}
+
+function changed() {
+  window.dispatchEvent(new Event("ck-change"));
+}
+
+/* ---------------- session ---------------- */
+
+const defaultSettings = {
+  push_notifications: true,
+  email_updates: true,
+  sms_alerts: false,
+};
+
+let currentUser = null;
+let currentSettings = { ...defaultSettings };
+let pendingEmail = null;
+let pendingLoginEmail = null;
+
