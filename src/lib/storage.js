@@ -258,3 +258,36 @@ export async function verifyPin(pin, remember) {
   return data.user;
 }
 
+export async function verifyLoginCode(code) {
+  const data = await request("/auth/verify-login-code", { method: "POST", body: { code } });
+  setSession(data.user, data.settings);
+  return data.user;
+}
+
+// Signing up does not sign anyone in. The API mails a code to the address and the
+// account stays inactive until verifyEmail() sends that code back.
+export async function signUp({ first_name, last_name, email, password, mobile, ward_id }) {
+  const data = await request("/auth/signup", {
+    method: "POST",
+    body: { first_name, last_name, email, password, mobile, ward_id },
+  });
+  setPendingEmail(data.email);
+  return data;
+}
+
+// Confirming the address is what activates the account, so this is also the moment
+// the new member is signed in.
+export async function verifyEmail(code) {
+  const data = await request("/auth/verify-email", { method: "POST", body: { code } });
+  setSession(data.user, data.settings);
+  return data.user;
+}
+
+export async function resendCode() {
+  return await request("/auth/resend-code", { method: "POST" });
+}
+
+export async function resendLoginCode() {
+  return await request("/auth/resend-login-code", { method: "POST" });
+}
+
