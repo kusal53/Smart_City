@@ -221,3 +221,40 @@ export function getSettings() {
   return currentSettings;
 }
 
+export function fullName(user) {
+  return user ? `${user.first_name} ${user.last_name}`.trim() : "";
+}
+
+export async function loadSession() {
+  const data = await request("/auth/me");
+  pendingEmail = data.pending_email || null;
+  pendingLoginEmail = data.pending_login_email || null;
+  setSession(data.user, data.settings);
+  return currentUser;
+}
+
+export async function signIn(email, password, remember) {
+  const data = await request("/auth/login", { method: "POST", body: { email: email.trim(), password, remember } });
+
+  // An account whose address was never confirmed goes back to the code screen instead
+  // of signing in. The API has already sent a fresh code by the time this returns.
+  if (data.verification_required) {
+    setPendingEmail(data.email);
+    return data;
+  }
+
+  if (data.login_otp_required) {
+    setPendingLoginEmail(data.email);
+    return data;
+  }
+
+  setSession(data.user, data.settings);
+  return data;
+}
+
+export async function verifyPin(pin, remember) {
+  const data = await request("/auth/verify-pin", { method: "POST", body: { pin, remember } });
+  setSession(data.user, data.settings);
+  return data.user;
+}
+
