@@ -291,3 +291,42 @@ export async function resendLoginCode() {
   return await request("/auth/resend-login-code", { method: "POST" });
 }
 
+export async function signOut() {
+  await request("/auth/logout", { method: "POST" });
+  pendingEmail = null;
+  pendingLoginEmail = null;
+  setSession(null, null);
+}
+
+export async function resetPassword(email, mobile, password) {
+  await request("/auth/forgot-password", { method: "POST", body: { email, mobile, password } });
+}
+
+export async function changePassword(currentPassword, nextPassword) {
+  const data = await request("/auth/change-password", {
+    method: "POST",
+    body: { current_password: currentPassword, new_password: nextPassword },
+  });
+  setSession(data.user, currentSettings);
+  return data.user;
+}
+
+export async function setTwoFactorPin(pin) {
+  const data = await request("/auth/two-factor", { method: "POST", body: { pin } });
+  setSession(data.user, currentSettings);
+  return data.user;
+}
+
+export async function updateUser(changes) {
+  const data = await request("/profile", { method: "PUT", body: changes });
+  setSession(data.user, currentSettings);
+  return data.user;
+}
+
+export async function deleteAccount() {
+  await request("/profile", { method: "DELETE" });
+  setSession(null, null);
+}
+
+/* ---------------- wards ---------------- */
+
