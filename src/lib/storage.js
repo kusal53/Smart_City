@@ -330,3 +330,38 @@ export async function deleteAccount() {
 
 /* ---------------- wards ---------------- */
 
+let wardCache = null;
+
+export async function getWards() {
+  if (!wardCache) wardCache = (await request("/wards")).wards;
+  return wardCache;
+}
+
+/* ---------------- reports ---------------- */
+
+export async function getReports(params = {}) {
+  return (await getReportsPage(params)).reports;
+}
+
+export async function getReportsPage(params = {}) {
+  const { scope = "ward", status, category, q, limit } = params;
+  const { offset } = params;
+  return await request(`/reports${query({ scope, status, category, q, limit, offset })}`);
+}
+
+export async function getReport(id) {
+  return (await request(`/reports/${id}`)).report;
+}
+
+export async function getReportStats() {
+  return await request("/reports/stats");
+}
+
+export async function getAuthorityStats() {
+  return await request("/reports/authority-stats");
+}
+
+export async function getReportHistory(id) {
+  return (await request(`/reports/${id}/history`)).history;
+}
+
