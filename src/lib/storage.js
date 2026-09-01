@@ -365,3 +365,41 @@ export async function getReportHistory(id) {
   return (await request(`/reports/${id}/history`)).history;
 }
 
+export async function addReport({ category, title, description, location, photos }) {
+  const data = await request("/reports", {
+    method: "POST",
+    body: { category, title, description, location, photos },
+  });
+  changed();
+  return data.report;
+}
+
+export async function toggleReportUpvote(id) {
+  return await request(`/reports/${id}/upvote`, { method: "POST" });
+}
+
+// Ward officers only. The API checks the role and the ward again, so this is the
+// convenience, not the rule.
+export async function updateReportStatus(id, status, resolutionSummary = "") {
+  const data = await request(`/reports/${id}/status`, {
+    method: "POST",
+    body: { status, resolution_summary: resolutionSummary },
+  });
+  changed();
+  return data.report;
+}
+
+// Only available to ward officers. The API also checks the officer role and
+// report ward before removing the report and its related data.
+export async function deleteReport(id) {
+  const data = await request(`/reports/${id}`, { method: "DELETE" });
+  changed();
+  return data;
+}
+
+/* ---------------- comments ---------------- */
+
+export async function getComments(reportId) {
+  return (await request(`/reports/${reportId}/comments`)).comments;
+}
+
