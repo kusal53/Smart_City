@@ -403,3 +403,38 @@ export async function getComments(reportId) {
   return (await request(`/reports/${reportId}/comments`)).comments;
 }
 
+export async function addComment(reportId, body, { parentId = null } = {}) {
+  const data = await request(`/reports/${reportId}/comments`, {
+    method: "POST",
+    body: { body, parent_comment_id: parentId },
+  });
+  changed();
+  return data.comments;
+}
+
+export async function toggleCommentUpvote(id) {
+  return (await request(`/comments/${id}/upvote`, { method: "POST" })).comments;
+}
+
+/* ---------------- notifications ---------------- */
+
+// The badge in the sidebar reads this. It is kept here rather than in the sidebar so
+// every screen shows the same number, and so one poll keeps all of them right.
+let unread = 0;
+
+export function getUnread() {
+  return unread;
+}
+
+function setUnread(count) {
+  if (unread === count) return;
+  unread = count;
+  changed();
+}
+
+export async function getNotifications() {
+  const data = await request("/notifications");
+  setUnread(data.unread);
+  return data;
+}
+
