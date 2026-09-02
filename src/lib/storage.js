@@ -478,3 +478,40 @@ export async function deleteNotification(id) {
   return data;
 }
 
+export async function clearNotifications() {
+  const data = await request("/notifications", { method: "DELETE" });
+  setUnread(data.unread);
+  return data;
+}
+
+/* ---------------- settings ---------------- */
+
+export async function saveSettings(changes) {
+  const data = await request("/settings", { method: "PUT", body: changes });
+  setSession(currentUser, data.settings);
+  return currentSettings;
+}
+
+/* ---------------- images ---------------- */
+
+export function readImageFile(file, max = 900) {
+  return new Promise((resolve, reject) => {
+    if (!file.type.startsWith("image/")) return reject(new Error("Only image files can be attached."));
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("That file could not be read."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("That image could not be opened."));
+      img.onload = () => {
+        const scale = Math.min(1, max / Math.max(img.width, img.height));
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/jpeg", 0.7));
+      };
+      img.src = reader.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
