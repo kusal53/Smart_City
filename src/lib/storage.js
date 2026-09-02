@@ -438,3 +438,43 @@ export async function getNotifications() {
   return data;
 }
 
+// New notification rows arrive in short polling intervals. The first request
+// establishes the caller's cursor, then later requests return only newer rows.
+export async function getNotificationUpdates(after = null) {
+  const data = await request(`/notifications/updates${query({ after })}`);
+  setUnread(data.unread);
+  return data;
+}
+
+// Legacy lightweight badge refresh for screens that do not consume live deltas.
+export async function refreshUnread() {
+  if (!currentUser) return 0;
+
+  try {
+    const data = await request("/notifications/unread");
+    setUnread(data.unread);
+  } catch {
+    // Left as it was until the next poll.
+  }
+
+  return unread;
+}
+
+export async function markNotificationsRead() {
+  const data = await request("/notifications/read", { method: "POST" });
+  setUnread(data.unread);
+  return data;
+}
+
+export async function markNotificationRead(id) {
+  const data = await request(`/notifications/${id}/read`, { method: "POST" });
+  setUnread(data.unread);
+  return data.unread;
+}
+
+export async function deleteNotification(id) {
+  const data = await request(`/notifications/${id}`, { method: "DELETE" });
+  setUnread(data.unread);
+  return data;
+}
+
