@@ -36,3 +36,47 @@ function CommentCard({ comment, isReply = false, isVoted, onUpvote, onReplyClick
 
           <p className="mt-2 text-sm text-gray-700 leading-relaxed wrap-break-word">{comment.body}</p>
 
+          <div className="mt-3 flex items-center gap-5 text-xs">
+            <button onClick={() => onUpvote(comment.id)} className={`flex items-center gap-1 hover:text-violet-600 ${isVoted ? "text-violet-600" : "text-gray-500"}`}>
+              <ThumbsUp size={14} className={isVoted ? "fill-violet-600" : ""} />
+              <span className="font-semibold text-violet-600">{comment.upvotes}</span>
+            </button>
+            <button onClick={() => onReplyClick(comment)} className="flex items-center gap-1 text-gray-500 hover:text-violet-600">
+              <Reply size={14} />
+              Reply
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function EmptyState() {
+  return (
+    <div className="flex flex-col items-center justify-center py-16 text-center">
+      <div className="w-12 h-12 rounded-full bg-violet-50 flex items-center justify-center mb-3">
+        <MessageSquare size={20} className="text-violet-600" />
+      </div>
+      <p className="text-sm font-medium text-gray-700">No comments yet</p>
+      <p className="text-xs text-gray-400 mt-1">Be the first to respond to this complaint.</p>
+    </div>
+  );
+}
+
+const SORT_TABS = [
+  { key: "top", label: "Most voted" },
+  { key: "new", label: "Newest" },
+  { key: "officials", label: "Officials" },
+];
+
+export default function CommentThread({ comments = [], currentUser, onSubmitComment, onUpvote }) {
+  const [sort, setSort] = useState("top");
+  const [draft, setDraft] = useState("");
+  const [replyTo, setReplyTo] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+
+  const topLevel = comments.filter((c) => !c.parent_comment_id);
+  const repliesOf = (id) => comments.filter((c) => c.parent_comment_id === id);
+
