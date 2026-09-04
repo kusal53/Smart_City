@@ -80,3 +80,44 @@ export default function CommentThread({ comments = [], currentUser, onSubmitComm
   const topLevel = comments.filter((c) => !c.parent_comment_id);
   const repliesOf = (id) => comments.filter((c) => c.parent_comment_id === id);
 
+  let sorted = [...topLevel];
+  if (sort === "top") sorted.sort((a, b) => b.upvotes - a.upvotes);
+  if (sort === "new") sorted.sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+  if (sort === "officials") sorted = sorted.filter((c) => c.author_role === "authority");
+
+  function isVoted(comment) {
+    return Boolean(comment.upvoted);
+  }
+
+  async function handleSubmit() {
+    if (!draft.trim() || submitting) return;
+    setSubmitting(true);
+    setError("");
+    try {
+      await onSubmitComment(draft.trim(), { parentId: replyTo?.id ?? null });
+      setDraft("");
+      setReplyTo(null);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto bg-white rounded-2xl border border-gray-100">
+      <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+        <h2 className="font-semibold text-gray-900">Comments</h2>
+        <span className="text-xs text-gray-400 bg-gray-50 rounded-full px-3 py-1">
+          {comments.length} {comments.length === 1 ? "reply" : "replies"}
+        </span>
+      </div>
+
+      <div className="flex gap-2 px-5 pt-4">
+        {SORT_TABS.map((tab) => (
+          <button key={tab.key} onClick={() => setSort(tab.key)} className={`text-xs font-medium px-3 py-1.5 rounded-full border ${sort === tab.key ? "bg-violet-600 text-white border-violet-600" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}>
+            {tab.label}
+          </button>
+        ))}
+      </div>
+
