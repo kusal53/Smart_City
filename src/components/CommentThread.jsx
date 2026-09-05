@@ -121,3 +121,43 @@ export default function CommentThread({ comments = [], currentUser, onSubmitComm
         ))}
       </div>
 
+      <div className="px-5 py-2 divide-y divide-gray-100">
+        {sorted.length === 0 ? (
+          <EmptyState />
+        ) : (
+          sorted.map((c) => (
+            <div key={c.id} className="py-3">
+              <CommentCard comment={c} isVoted={isVoted(c)} onUpvote={onUpvote} onReplyClick={setReplyTo} />
+              {repliesOf(c.id).length > 0 && (
+                <div className="ml-12 mt-2 space-y-2">
+                  {repliesOf(c.id).map((r) => (
+                    <CommentCard key={r.id} comment={r} isReply isVoted={isVoted(r)} onUpvote={onUpvote} onReplyClick={setReplyTo} />
+                  ))}
+                </div>
+              )}
+            </div>
+          ))
+        )}
+      </div>
+
+      <div className="border-t border-gray-100 px-5 py-4">
+        {replyTo && (
+          <div className="flex items-center justify-between text-xs text-violet-600 bg-violet-50 rounded-lg px-3 py-1.5 mb-2">
+            <span>Replying to {replyTo.author_name}</span>
+            <button onClick={() => setReplyTo(null)} aria-label="Cancel reply" className="text-gray-400 hover:text-gray-600">
+              <X size={14} />
+            </button>
+          </div>
+        )}
+        {error && <p className="text-xs text-red-500 mb-2">{error}</p>}
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-full bg-violet-600 text-white flex items-center justify-center text-xs font-semibold shrink-0">{currentUser.initials}</div>
+          <input value={draft} onChange={(e) => setDraft(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleSubmit()} placeholder="Write a comment..." className="flex-1 min-w-0 text-sm bg-gray-50 rounded-full px-4 py-2.5 outline-none focus:ring-2 focus:ring-violet-200" />
+          <button onClick={handleSubmit} disabled={submitting || !draft.trim()} aria-label="Post comment" className="w-10 h-10 rounded-full bg-violet-600 text-white flex items-center justify-center disabled:opacity-40 shrink-0">
+            <Send size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
