@@ -31,3 +31,33 @@ export default function LiveNotificationToast() {
 
   if (!notification || location.pathname === "/notifications") return null;
 
+  return (
+    <div className="fixed right-4 top-4 z-50 w-[min(24rem,calc(100vw-2rem))] rounded-2xl border border-violet-100 bg-white p-4 shadow-xl" role="status" aria-live="polite">
+      <div className="flex items-start gap-3">
+        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-violet-50 text-violet-600">
+          <Bell size={18} />
+        </div>
+        <Link
+          to={notification.report_id ? `/comment/${notification.report_id}` : "/notifications"}
+          onClick={() => {
+            markNotificationRead(notification.id).catch(() => {});
+            setNotification(null);
+          }}
+          className="min-w-0 flex-1"
+        >
+          <p className="text-sm font-semibold text-gray-900">{notification.title}</p>
+          <p className="mt-1 text-xs text-gray-500">{notification.body}</p>
+          <p className="mt-2 text-xs font-semibold text-violet-600">View update</p>
+        </Link>
+        <button
+          type="button"
+          onClick={() => setNotification(null)}
+          aria-label="Dismiss notification"
+          className="text-gray-400 hover:text-gray-700"
+        >
+          <X size={16} />
+        </button>
+      </div>
+    </div>
+  );
+}
