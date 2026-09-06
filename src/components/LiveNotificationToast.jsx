@@ -19,3 +19,15 @@ export default function LiveNotificationToast() {
     return () => window.removeEventListener("ck-notifications", receive);
   }, []);
 
+  useEffect(() => {
+    if (!notification) return undefined;
+    const timer = window.setTimeout(() => setNotification(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [notification]);
+
+  useEffect(() => {
+    if (location.pathname === "/notifications") setNotification(null);
+  }, [location.pathname]);
+
+  if (!notification || location.pathname === "/notifications") return null;
+
