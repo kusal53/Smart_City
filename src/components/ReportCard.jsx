@@ -44,3 +44,24 @@ function ReportCard({ report, onUpvote }) {
           </div>
         )}
 
+        <div className="flex items-center flex-wrap gap-4 mt-3 text-xs text-gray-400">
+          <span className="font-semibold text-violet-600">{report.ticket_id}</span>
+          <span>{label}</span>
+          <span>{timeAgo(report.created_at)}</span>
+
+          <button onClick={() => onUpvote(report.id)} className={`flex items-center gap-1 hover:text-violet-600 ${voted ? "text-violet-600" : "text-gray-500"}`}>
+            <ThumbsUp size={14} className={voted ? "fill-violet-600" : ""} />
+            {report.upvotes}
+          </button>
+
+          <Link to={`/comment/${report.id}`} className="flex items-center gap-1 text-gray-500 hover:text-violet-600">
+            <MessageSquare size={14} />
+            {replies}
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default ReportCard;
