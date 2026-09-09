@@ -17,3 +17,30 @@ function ReportCard({ report, onUpvote }) {
   const voted = report.upvoted;
   const replies = report.comment_count;
 
+  return (
+    <div className="bg-white rounded-2xl border border-gray-100 p-4 flex items-start gap-4">
+      <div className="w-11 h-11 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+        <Icon size={20} />
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-3">
+          <Link to={`/comment/${report.id}`} className="font-semibold text-gray-900 hover:text-violet-700 wrap-break-word">
+            {report.title}
+          </Link>
+          <StatusPill status={report.status} />
+        </div>
+
+        <p className="flex items-center gap-1 text-xs text-gray-400 mt-1">
+          <MapPin size={14} className="shrink-0" />
+          <span className="truncate">{report.location}</span>
+        </p>
+
+        {report.photos.length > 0 && (
+          <div className="flex gap-2 mt-3">
+            {report.photos.slice(0, 3).map((photo, index) => (
+              <img key={index} src={photo} alt={`${report.title} photo ${index + 1}`} className="w-14 h-14 rounded-xl object-cover" />
+            ))}
+          </div>
+        )}
+
