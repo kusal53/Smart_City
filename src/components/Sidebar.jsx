@@ -26,3 +26,28 @@ const authorityNavItems = [
 function UnreadBadge({ count, className }) {
   if (count < 1) return null;
 
+  return (
+    <span aria-label={`${count} unread`} className={`min-w-4.5 h-4.5 px-1 rounded-full bg-violet-600 text-white text-[10px] font-bold flex items-center justify-center ${className}`}>
+      {count > 9 ? "9+" : count}
+    </span>
+  );
+}
+
+function Sidebar() {
+  const [user, setUser] = useState(getUser);
+  const [unread, setUnread] = useState(getUnread);
+  const navigate = useNavigate();
+  const navItems = user?.role === "authority" ? authorityNavItems : residentNavItems;
+
+  // storage.js fires "ck-change" whenever the session or the unread count moves, so
+  // both stay right without this component doing any fetching of its own.
+  useEffect(() => {
+    const sync = () => {
+      setUser(getUser());
+      setUnread(getUnread());
+    };
+
+    window.addEventListener("ck-change", sync);
+    return () => window.removeEventListener("ck-change", sync);
+  }, []);
+
