@@ -78,3 +78,32 @@ function Sidebar() {
           </nav>
         </div>
 
+        <button onClick={handleLogout} className="flex items-center gap-3 text-gray-500 px-3 py-2 rounded-xl transition-colors duration-150 hover:bg-gray-50 hover:text-red-600">
+          <LogOut size={20} />
+          Logout
+        </button>
+      </div>
+
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 z-20 bg-white border-t border-gray-100 flex items-center justify-around py-2">
+        {navItems.map(({ to, label, icon: Icon, raised, alerts }) =>
+          raised ? (
+            <NavLink key={to} to={to} className="flex flex-col items-center -mt-6">
+              <div className="w-12 h-12 rounded-full bg-violet-600 text-white flex items-center justify-center">
+                <Icon size={20} />
+              </div>
+              <span className="text-[10px] font-medium text-violet-600 mt-1">{label}</span>
+            </NavLink>
+          ) : (
+            <NavLink key={to} to={to} className={({ isActive }) => `relative flex flex-col items-center gap-1 text-[10px] font-medium ${isActive ? "text-violet-600" : "text-gray-400"}`}>
+              <Icon size={18} />
+              {alerts && <UnreadBadge count={unread} className="absolute -top-1.5 left-1/2 ml-1" />}
+              {label}
+            </NavLink>
+          ),
+        )}
+      </nav>
+    </>
+  );
+}
+
+export default Sidebar;
