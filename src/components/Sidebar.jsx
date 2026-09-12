@@ -51,3 +51,30 @@ function Sidebar() {
     return () => window.removeEventListener("ck-change", sync);
   }, []);
 
+  async function handleLogout() {
+    try {
+      await signOut();
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  }
+
+  return (
+    <>
+      <div className="hidden md:flex w-64 shrink-0 bg-white border-r border-gray-100 flex-col justify-between p-6">
+        <div>
+          <NavLink to="/profile" className="w-14 h-14 bg-purple-100 rounded-2xl flex items-center justify-center mb-8 overflow-hidden" title={fullName(user)}>
+            {user?.avatar_url ? <img src={user.avatar_url} alt={fullName(user)} className="w-full h-full object-cover" /> : <span className="text-purple-700 font-bold">{initials(fullName(user)) || "CK"}</span>}
+          </NavLink>
+
+          <nav className="flex flex-col gap-2">
+            {navItems.map(({ to, label, icon: Icon, alerts }) => (
+              <NavLink key={to} to={to} className={({ isActive }) => `flex items-center gap-3 px-3 py-2 rounded-xl transition-colors duration-150 ${isActive ? "text-purple-700 font-medium bg-purple-50" : "text-gray-500 hover:bg-gray-50 hover:text-purple-600"}`}>
+                <Icon size={20} />
+                {label}
+                {alerts && <UnreadBadge count={unread} className="ml-auto" />}
+              </NavLink>
+            ))}
+          </nav>
+        </div>
+
