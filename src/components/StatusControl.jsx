@@ -68,3 +68,38 @@ function StatusControl({ report, onUpdated }) {
         ))}
       </div>
 
+      {needsSummary && changed && (
+        <div className="mt-4">
+          <label className="text-xs font-semibold text-gray-500 tracking-wide">WHAT WAS DONE</label>
+          <textarea
+            value={summary}
+            onChange={(e) => setSummary(e.target.value)}
+            maxLength={200}
+            rows={2}
+            disabled={saving}
+            placeholder="Pothole filled and road resurfaced."
+            className="w-full border border-gray-200 bg-violet-50/40 rounded-xl p-3 mt-1 text-sm outline-none focus:border-violet-400 resize-none disabled:opacity-60"
+          />
+          <p className="text-xs text-gray-400 text-right">{summary.length}/200</p>
+        </div>
+      )}
+
+      {error && <p className="text-sm text-red-500 mt-3">{error}</p>}
+      {done && <p className="text-sm text-emerald-600 mt-3">{done}</p>}
+
+      {changed && (
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="flex items-center justify-center gap-2 w-full bg-violet-600 text-white text-sm font-semibold py-2.5 rounded-xl mt-4 hover:bg-violet-700 transition-colors disabled:opacity-60"
+        >
+          {saving && <Loader2 size={15} className="animate-spin" />}
+          {saving ? "Updating..." : `Move to ${statusLabel(choice)}`}
+        </button>
+      )}
+    </div>
+  );
+}
+
+export default StatusControl;
