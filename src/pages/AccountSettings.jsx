@@ -111,3 +111,62 @@ export default function AccountSettings() {
         return;
       }
 
+      setSettings(await saveSettings({ push_notifications: true }));
+      setNotice("Browser alerts are enabled. Keep ComplainKendra open to receive live desktop notifications.");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  function closeDialog() {
+    setDialog(null);
+    setPasswordForm({ current: "", next: "", confirm: "" });
+    setPin("");
+    setError("");
+  }
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    setError("");
+    if (passwordForm.next.length < 8) return setError("Your new password must be at least 8 characters.");
+    if (passwordForm.next !== passwordForm.confirm) return setError("The two passwords do not match.");
+    try {
+      setUser(await changePassword(passwordForm.current, passwordForm.next));
+      setNotice("Your password has been updated.");
+      closeDialog();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function changeWard(wardId) {
+    try {
+      const updated = await updateUser({
+        first_name: user.first_name,
+        last_name: user.last_name,
+        mobile: user.mobile,
+        area: user.area,
+        bio: user.bio,
+        ward_id: wardId,
+      });
+      setUser(updated);
+      setNotice(`Your default ward is now ${updated.ward}.`);
+      closeDialog();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleSignOut() {
+    try {
+      await signOut();
+    } finally {
+      navigate("/login", { replace: true });
+    }
+  }
+
+  return (
+    <div className="min-h-screen bg-gray-50 flex">
+      {/* ---------------- Compoenent Sidebar attached  ---------------- */}
+      <Sidebar />
+
