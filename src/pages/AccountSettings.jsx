@@ -49,3 +49,65 @@ function SettingsCard({ icon, label, children }) {
   );
 }
 
+function OptionList({ options, value, onSelect }) {
+  return (
+    <div className="divide-y divide-gray-100">
+      {options.map((option) => (
+        <button key={option.value} onClick={() => onSelect(option.value)} className={`w-full flex items-center justify-between px-1 py-3 text-sm text-left ${value === option.value ? "text-violet-600 font-semibold" : "text-gray-700 hover:text-violet-600"}`}>
+          {option.label}
+          {value === option.value && <Check size={18} />}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export default function AccountSettings() {
+  const navigate = useNavigate();
+  const [user, setUser] = useState(getUser);
+  const [settings, setSettings] = useState(getSettings);
+  const [browserPermission, setBrowserPermission] = useState(() => typeof window !== "undefined" && "Notification" in window ? Notification.permission : "unsupported");
+  const [wards, setWards] = useState([]);
+  const [dialog, setDialog] = useState(null);
+  const [passwordForm, setPasswordForm] = useState({ current: "", next: "", confirm: "" });
+  const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+
+  useEffect(() => {
+    getWards()
+      .then(setWards)
+      .catch((err) => setError(err.message));
+  }, []);
+
+  async function update(changes) {
+    if (changes.push_notifications === true) return enableBrowserNotifications();
+
+    try {
+      setSettings(await saveSettings(changes));
+    } catch (err) {
+      setNotice("");
+      setError(err.message);
+    }
+  }
+
+  async function enableBrowserNotifications() {
+    setError("");
+    setNotice("");
+
+    if (!("Notification" in window)) {
+      setError("This browser does not support desktop notifications. Live alerts will still appear in the app.");
+      return;
+    }
+
+    try {
+      const permission = browserPermission === "default"
+        ? await Notification.requestPermission()
+        : browserPermission;
+      setBrowserPermission(permission);
+      if (permission !== "granted") {
+        setError(permission === "denied"
+          ? "Browser notifications are blocked for this site. Allow them in your browser settings, then try again."
+          : "Allow browser notifications to receive desktop alerts.");
+        return;
+      }
+
