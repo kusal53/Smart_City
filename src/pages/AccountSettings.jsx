@@ -222,3 +222,62 @@ export default function AccountSettings() {
           </SettingsCard>
         </div>
 
+        {/* Sign out */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="md:col-span-2">
+            <div className="flex items-center gap-2 mb-2 text-violet-600">
+              <Settings size={14} />
+              <h3 className="text-xs font-bold tracking-wide">ACCOUNT</h3>
+            </div>
+            <div className="bg-white rounded-2xl border border-gray-100">
+              <SettingRow icon={<UserCog size={18} />} title="Edit profile" subtitle={user.role === "authority" ? "Name, photo and area" : "Name, photo, area and ward"} right={<ChevronRight size={18} className="text-gray-300" />} onClick={() => navigate("/profile")} />
+            </div>
+          </div>
+
+          <button onClick={handleSignOut} className="flex items-center gap-3 bg-red-50 rounded-2xl px-4 py-4 h-fit hover:bg-red-100 text-left">
+            <div className="w-9 h-9 rounded-lg bg-red-100 text-red-500 flex items-center justify-center shrink-0">
+              <LogOut size={18} />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm font-semibold text-red-500">Sign out</p>
+              <p className="text-xs text-red-400">You will be logged out of your account</p>
+            </div>
+            <ChevronRight size={18} className="text-red-300" />
+          </button>
+        </div>
+      </main>
+
+      {dialog === "password" && (
+        <Modal title="Change password" onClose={closeDialog}>
+          <form onSubmit={handleChangePassword}>
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">CURRENT PASSWORD</label>
+            <input type="password" value={passwordForm.current} onChange={(e) => setPasswordForm((p) => ({ ...p, current: e.target.value }))} className="w-full bg-gray-100 rounded-xl px-4 py-3 mt-1 mb-4 outline-none" />
+
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">NEW PASSWORD</label>
+            <input type="password" value={passwordForm.next} onChange={(e) => setPasswordForm((p) => ({ ...p, next: e.target.value }))} className="w-full bg-gray-100 rounded-xl px-4 py-3 mt-1 mb-4 outline-none" />
+
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">CONFIRM NEW PASSWORD</label>
+            <input type="password" value={passwordForm.confirm} onChange={(e) => setPasswordForm((p) => ({ ...p, confirm: e.target.value }))} className="w-full bg-gray-100 rounded-xl px-4 py-3 mt-1 mb-6 outline-none" />
+
+            {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+            <button type="submit" className="w-full bg-purple-700 text-white font-semibold py-3 rounded-xl hover:bg-purple-800">
+              Update password
+            </button>
+          </form>
+        </Modal>
+      )}
+
+      {dialog === "ward" && (
+        <Modal title="Default ward" onClose={closeDialog}>
+          {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+          {wards.length === 0 ? (
+            <p className="text-sm text-gray-400">Loading wards...</p>
+          ) : (
+            <OptionList options={wards.map((w) => ({ value: w.id, label: w.name }))} value={user.ward_id} onSelect={changeWard} />
+          )}
+        </Modal>
+      )}
+    </div>
+  );
+}
