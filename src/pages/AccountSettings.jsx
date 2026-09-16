@@ -170,3 +170,55 @@ export default function AccountSettings() {
       {/* ---------------- Compoenent Sidebar attached  ---------------- */}
       <Sidebar />
 
+      {/* ---------------- Main content ---------------- */}
+      <main className="flex-1 min-w-0 px-6 md:px-10 py-6 pb-24 md:pb-10">
+        {/* Top bar */}
+        <div className="flex items-center justify-between mb-8">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-full bg-purple-700 text-white flex items-center justify-center">
+              <Landmark size={18} />
+            </div>
+            <span className="font-semibold text-gray-900">ComplainKendra</span>
+          </div>
+          <Link to="/notifications" aria-label="Notifications" className="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100">
+            <Bell size={18} />
+          </Link>
+        </div>
+
+        <h1 className="text-2xl font-bold text-gray-900">Account settings</h1>
+        <p className="text-sm text-gray-400 mt-1 mb-6">Manage your civic profile and app preferences.</p>
+
+        {notice && <p className="text-sm text-emerald-600 bg-emerald-50 rounded-xl px-4 py-3 mb-6">{notice}</p>}
+        {error && !dialog && <p className="text-sm text-red-500 bg-red-50 rounded-xl px-4 py-3 mb-6">{error}</p>}
+
+        {/* Security banner */}
+        <div className="flex items-center gap-4 bg-violet-50 rounded-2xl px-5 py-4 mb-8">
+          <div className="w-10 h-10 rounded-xl bg-white flex items-center justify-center text-violet-600 shrink-0">
+            <ShieldCheck size={20} />
+          </div>
+          <div>
+            <p className="text-[11px] font-bold tracking-wide text-violet-600">SECURITY STATUS</p>
+            <p className="text-sm font-bold text-gray-900">Email OTP is required</p>
+            <p className="text-xs text-gray-500">A one-time code is sent to your email at every sign-in.</p>
+          </div>
+        </div>
+
+        {/* Settings columns */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+          <SettingsCard icon={<Bell size={14} />} label="NOTIFICATIONS">
+            <SettingRow icon={<Bell size={18} />} title="Browser notifications" subtitle="Live desktop alerts while ComplainKendra is open" right={<div className="flex items-center gap-3"><Toggle label="Browser notifications" checked={settings.push_notifications} onChange={(v) => update({ push_notifications: v })} />{browserPermission !== "granted" && <button type="button" onClick={enableBrowserNotifications} className="text-xs font-semibold text-violet-600 hover:text-violet-800">Enable</button>}</div>} />
+            <SettingRow icon={<Mail size={18} />} title="Email updates" subtitle="Receipts, status and discussion updates for your reports" right={<Toggle label="Email updates" checked={settings.email_updates} onChange={(v) => update({ email_updates: v })} />} />
+            <SettingRow icon={<MessageSquare size={18} />} title="SMS alerts" subtitle="SMS delivery is not configured" right={<span className="text-xs text-gray-400">Unavailable</span>} />
+          </SettingsCard>
+
+          <SettingsCard icon={<Lock size={14} />} label="PRIVACY & SECURITY">
+            <SettingRow icon={<Lock size={18} />} title="Change password" subtitle={user.password_changed_at ? `Last changed ${formatDate(user.password_changed_at)}` : "Never changed"} right={<ChevronRight size={18} className="text-gray-300" />} onClick={() => setDialog("password")} />
+            <SettingRow icon={<ShieldCheck size={18} />} title="Sign-in verification" subtitle="Email OTP required on every sign-in" subtitleColor="text-emerald-500 font-medium" right={<span className="text-xs text-emerald-600 font-medium">Required</span>} />
+            {user.role === "authority" ? (
+              <SettingRow icon={<Building2 size={18} />} title="Assigned ward" subtitle={`${user.ward} · Set during account setup`} right={<span className="text-xs text-gray-400">Assigned</span>} />
+            ) : (
+              <SettingRow icon={<Building2 size={18} />} title="Default ward" subtitle={user.ward} right={<ChevronRight size={18} className="text-gray-300" />} onClick={() => setDialog("ward")} />
+            )}
+          </SettingsCard>
+        </div>
+
