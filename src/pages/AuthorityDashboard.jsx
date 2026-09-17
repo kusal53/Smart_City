@@ -31,3 +31,58 @@ function AuthorityDashboard() {
     return () => clearTimeout(timer);
   }, [search]);
 
+  const loadQueue = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await getReportsPage({
+        scope: "ward",
+        status,
+        category,
+        q: searchTerm,
+        limit: PAGE_SIZE,
+        offset: (page - 1) * PAGE_SIZE,
+      });
+      if (page > 1 && (page - 1) * PAGE_SIZE >= data.total) {
+        setPage(Math.max(1, Math.ceil(data.total / PAGE_SIZE)));
+        return;
+      }
+      setReports(data.reports);
+      setTotal(data.total);
+      setError("");
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(false);
+    }
+  }, [status, category, searchTerm, page]);
+
+  const loadStats = useCallback(async () => {
+    try {
+      setStats(await getAuthorityStats());
+    } catch (err) {
+      setError(err.message);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadQueue();
+  }, [loadQueue]);
+
+  useEffect(() => {
+    loadStats();
+    const receive = (event) => {
+      if ((event.detail || []).some((notification) => notification.report_id)) {
+        loadQueue();
+        loadStats();
+      }
+    };
+    window.addEventListener("ck-notifications", receive);
+    return () => window.removeEventListener("ck-notifications", receive);
+  }, [loadQueue, loadStats]);
+
+  function chooseStatus(next) {
+    setStatus(next);
+    setPage(1);
+    setExpanded(null);
+  }
+
