@@ -86,3 +86,39 @@ function AuthorityDashboard() {
     setExpanded(null);
   }
 
+  async function handleUpdated(updated) {
+    setReports((current) => current.map((report) => Number(report.id) === Number(updated.id) ? updated : report));
+    await Promise.all([loadStats(), loadQueue()]);
+  }
+
+  async function handleDelete(report) {
+    const confirmed = window.confirm(
+      `Permanently delete ${report.ticket_id} — ${report.title}? This also removes its comments, status history, notifications and attached photos.`,
+    );
+    if (!confirmed) return;
+
+    setDeleting(report.id);
+    setError("");
+    try {
+      await deleteReport(report.id);
+      setExpanded(null);
+      await Promise.all([loadStats(), loadQueue()]);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setDeleting(null);
+    }
+  }
+
+  const statusTabs = [
+    { key: "pending", label: "Needs review", count: stats.pending, icon: Clock3 },
+    { key: "in_progress", label: "In progress", count: stats.in_progress, icon: Wrench },
+    { key: "resolved", label: "Resolved", count: stats.resolved, icon: CheckCircle2 },
+    { key: "all", label: "All reports", count: stats.total, icon: FileText },
+  ];
+  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+
