@@ -237,3 +237,19 @@ function AuthorityDashboard() {
             </div>
           )}
 
+          {total > PAGE_SIZE && (
+            <div className="flex items-center justify-between mt-5">
+              <p className="text-xs text-gray-400">Page {page} of {pageCount}</p>
+              <div className="flex gap-2">
+                <button disabled={page <= 1 || loading} onClick={() => setPage((current) => current - 1)} className="px-4 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 disabled:opacity-40">Previous</button>
+                <button disabled={page >= pageCount || loading} onClick={() => setPage((current) => current + 1)} className="px-4 py-2 rounded-xl border border-gray-200 bg-white text-sm text-gray-600 disabled:opacity-40">Next</button>
+              </div>
+            </div>
+          )}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default AuthorityDashboard;
