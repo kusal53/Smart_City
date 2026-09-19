@@ -167,3 +167,73 @@ function AuthorityDashboard() {
             <span className="text-xs text-gray-400">Sorted newest first</span>
           </div>
 
+          {loading ? (
+            <div className="rounded-2xl bg-white border border-gray-100 py-14 text-center text-sm text-gray-400">Loading ward reports…</div>
+          ) : reports.length === 0 ? (
+            <div className="rounded-2xl bg-white border border-gray-100 py-14 text-center">
+              <div className="w-11 h-11 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mx-auto mb-3"><FileText size={20} /></div>
+              <p className="text-sm font-semibold text-gray-800">No reports match this view</p>
+              <p className="text-xs text-gray-400 mt-1">Choose another status or clear the search and category filters.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {reports.map((report) => {
+                const { icon: Icon, label } = categoryOf(report.category);
+                const isExpanded = Number(expanded) === Number(report.id);
+                return (
+                  <article key={report.id} className="bg-white border border-gray-100 rounded-2xl p-4 md:p-5">
+                    <div className="flex items-start gap-3">
+                      <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0"><Icon size={19} /></div>
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <Link to={`/comment/${report.id}`} className="font-semibold text-gray-900 hover:text-violet-700 wrap-break-word">{report.title}</Link>
+                          <StatusPill status={report.status} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-gray-400 mt-1">
+                          <span className="font-semibold text-violet-600">{report.ticket_id}</span>
+                          <span>{label}</span>
+                          <span>{timeAgo(report.created_at)}</span>
+                        </div>
+                        <p className="text-sm text-gray-600 mt-3 line-clamp-2">{report.description}</p>
+                        <p className="flex items-center gap-1.5 text-xs text-gray-400 mt-2"><MapPin size={13} />{report.location}</p>
+                        <div className="flex flex-wrap items-center justify-between gap-3 mt-4 pt-3 border-t border-gray-100">
+                          <div className="text-xs text-gray-500">
+                            <span className="font-semibold text-gray-700">{report.author_name}</span>
+                            <span> · Submitted {formatDate(report.created_at)}</span>
+                          </div>
+                          <div className="flex flex-wrap items-center justify-end gap-3">
+                            <Link to={`/comment/${report.id}`} className="text-xs font-medium text-violet-700 hover:underline">Discussion ({report.comment_count})</Link>
+                            <button type="button" onClick={() => setExpanded(isExpanded ? null : report.id)} aria-expanded={isExpanded} className="inline-flex items-center gap-1.5 text-xs font-semibold text-violet-700 hover:underline">
+                              <Eye size={14} /> {isExpanded ? "Close review" : "Review"}
+                            </button>
+                            <button type="button" onClick={() => handleDelete(report)} disabled={deleting !== null} className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-600 hover:text-red-700 disabled:opacity-50">
+                              {deleting === report.id ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />}
+                              {deleting === report.id ? "Deleting..." : "Delete"}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    {isExpanded && (
+                      <section className="mt-4 md:ml-[52px] rounded-2xl border border-violet-100 bg-violet-50/40 p-4" aria-label={`Review ${report.ticket_id}`}>
+                        <h3 className="text-sm font-bold text-gray-900 mb-2">Issue review</h3>
+                        <p className="text-sm text-gray-700 whitespace-pre-wrap wrap-break-word">{report.description}</p>
+                        {report.photos?.length > 0 && (
+                          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mt-3">
+                            {report.photos.map((photo, index) => (
+                              <a key={photo} href={photo} target="_blank" rel="noreferrer" aria-label={`Open photo ${index + 1} for ${report.ticket_id}`}>
+                                <img src={photo} alt={`${report.title}, evidence ${index + 1}`} className="aspect-square w-full rounded-xl object-cover" />
+                              </a>
+                            ))}
+                          </div>
+                        )}
+                        {report.resolution_summary && <p className="text-sm text-emerald-800 mt-3"><strong>Resolution:</strong> {report.resolution_summary}</p>}
+                        <StatusControl report={report} onUpdated={handleUpdated} />
+                      </section>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+
