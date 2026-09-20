@@ -41,3 +41,53 @@ function Comment() {
     };
     window.addEventListener("ck-notifications", receive);
 
+    return () => {
+      active = false;
+      window.removeEventListener("ck-notifications", receive);
+    };
+  }, [id]);
+
+  async function handleStatusUpdated(updated) {
+    setReport(updated);
+    try {
+      setHistory(await getReportHistory(updated.id));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleUpvoteReport() {
+    try {
+      const result = await toggleReportUpvote(report.id);
+      setReport((prev) => ({ ...prev, ...result }));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleSubmitComment(body, options) {
+    setComments(await addComment(report.id, body, options));
+    setReport((prev) => ({ ...prev, comment_count: prev.comment_count + 1 }));
+  }
+
+  async function handleUpvoteComment(commentId) {
+    try {
+      setComments(await toggleCommentUpvote(commentId));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  if (loading) {
+    return (
+      <div className="flex min-h-screen bg-gray-50">
+        <Sidebar />
+        <main className="flex-1 min-w-0 p-6 pb-24 md:pb-6">
+          <div className="bg-white border border-gray-100 rounded-2xl py-16 text-center max-w-2xl mx-auto">
+            <p className="text-sm text-gray-400">Loading this report...</p>
+          </div>
+        </main>
+      </div>
+    );
+  }
+
