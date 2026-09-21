@@ -127,3 +127,48 @@ function Comment() {
             <h1 className="text-lg font-bold text-gray-900">{canSetStatus ? "Review report" : "Report discussion"}</h1>
           </div>
 
+          <div className="bg-white rounded-2xl border border-gray-100 p-5 mb-4">
+            <div className="flex items-start gap-4">
+              <div className="w-11 h-11 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+                <Icon size={20} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between gap-3">
+                  <h2 className="font-bold text-gray-900 wrap-break-word">{report.title}</h2>
+                  <StatusPill status={report.status} />
+                </div>
+                <p className="text-xs text-gray-400 mt-1">
+                  <span className="font-semibold text-violet-600">{report.ticket_id}</span> · {label} · {report.author_name} · {timeAgo(report.created_at)}
+                </p>
+              </div>
+            </div>
+
+            {report.description && <p className="text-sm text-gray-700 leading-relaxed mt-4 wrap-break-word">{report.description}</p>}
+
+            {report.photos.length > 0 && (
+              <div className="grid grid-cols-4 gap-3 mt-4">
+                {report.photos.map((photo, index) => (
+                  <img key={index} src={photo} alt={`${report.title} photo ${index + 1}`} className="aspect-square w-full object-cover rounded-xl" />
+                ))}
+              </div>
+            )}
+
+            <p className="flex items-center gap-1.5 text-xs text-gray-400 mt-4">
+              <MapPin size={14} className="shrink-0" />
+              <span className="truncate">{report.location}</span>
+            </p>
+
+            {report.status === "resolved" && (
+              <div className="flex items-start gap-3 bg-emerald-50 rounded-xl px-4 py-3 mt-4">
+                <CheckCircle2 size={18} className="text-emerald-600 shrink-0 mt-0.5" />
+                <div className="min-w-0">
+                  <p className="text-sm font-semibold text-gray-900">{report.resolution_summary}</p>
+                  <p className="text-xs text-gray-500 mt-0.5">
+                    {report.resolved_by} · {formatDate(report.resolved_at)}
+                  </p>
+                </div>
+              </div>
+            )}
+
+            {error && <p className="text-sm text-red-500 mt-4">{error}</p>}
+
