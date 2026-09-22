@@ -172,3 +172,48 @@ function Comment() {
 
             {error && <p className="text-sm text-red-500 mt-4">{error}</p>}
 
+            <div className="flex items-center gap-4 mt-4 pt-4 border-t border-gray-100">
+              <button onClick={handleUpvoteReport} className={`flex items-center gap-1.5 text-xs font-semibold hover:text-violet-600 ${report.upvoted ? "text-violet-600" : "text-gray-500"}`}>
+                <ThumbsUp size={14} className={report.upvoted ? "fill-violet-600" : ""} />
+                {report.upvotes} {report.upvoted ? "upvoted" : "upvote"}
+              </button>
+            </div>
+          </div>
+
+          {canSetStatus && <StatusControl report={report} onUpdated={handleStatusUpdated} />}
+
+          <section className="bg-white rounded-2xl border border-gray-100 p-5 mb-4" aria-labelledby="status-history-title">
+            <div className="flex items-center justify-between gap-3 mb-3">
+              <h3 id="status-history-title" className="text-sm font-bold text-gray-900">Status history</h3>
+              <span className="text-xs text-gray-400">{history.length} {history.length === 1 ? "event" : "events"}</span>
+            </div>
+            {history.length === 0 ? (
+              <p className="text-xs text-gray-400">Status changes made after tracking was enabled will appear here.</p>
+            ) : (
+              <ol className="space-y-3">
+                {history.map((event) => (
+                  <li key={event.id} className="flex gap-3">
+                    <span className="w-2 h-2 rounded-full bg-violet-500 mt-1.5 shrink-0" />
+                    <div className="min-w-0">
+                      <p className="text-sm text-gray-700">
+                        {event.from_status
+                          ? <><strong>{event.actor_name}</strong> changed this from {statusLabel(event.from_status)} to <strong>{statusLabel(event.to_status)}</strong></>
+                          : <>Report submitted as <strong>{statusLabel(event.to_status)}</strong></>}
+                      </p>
+                      {event.resolution_summary && <p className="text-xs text-gray-500 mt-1">Resolution: {event.resolution_summary}</p>}
+                      <p className="text-xs text-gray-400 mt-1">{event.actor_role === "authority" ? "Ward officer" : event.actor_name} · {new Date(event.created_at).toLocaleString()}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+
+          <CommentThread comments={comments} currentUser={currentUser} onSubmitComment={handleSubmitComment} onUpvote={handleUpvoteComment} />
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default Comment;
