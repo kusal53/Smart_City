@@ -88,3 +88,41 @@ function Dashboard() {
     { key: "ward", icon: Users, value: stats.ward, label: "In your ward" },
   ];
 
+  const chip = (isActive) => `text-xs font-medium px-3 py-1.5 rounded-full border transition-colors ${isActive ? "bg-violet-600 text-white border-violet-600" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`;
+
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+
+      <main className="flex-1 min-w-0 p-6 pb-24 md:pb-6">
+        {/* Welcome Board */}
+        <div className="flex items-start justify-between gap-4 mb-6">
+          <div className="flex items-center gap-4 min-w-0">
+            <Link to="/profile" className="w-12 h-12 rounded-2xl bg-purple-100 flex items-center justify-center overflow-hidden shrink-0">
+              {user.avatar_url ? <img src={user.avatar_url} alt={fullName(user)} className="w-full h-full object-cover" /> : <span className="text-purple-700 font-bold">{initials(fullName(user))}</span>}
+            </Link>
+            <div className="min-w-0">
+              <p className="text-sm text-gray-400">{greeting()}</p>
+              <h1 className="text-xl font-bold text-gray-900 truncate">{fullName(user)}</h1>
+              <p className="flex items-center gap-1.5 text-xs text-gray-400 mt-0.5">
+                <MapPin size={14} className="text-violet-600 shrink-0" />
+                <span className="truncate">{[user.area, user.ward, user.city].filter(Boolean).join(" · ")}</span>
+              </p>
+            </div>
+          </div>
+
+          <Link to="/notifications" aria-label="Notifications" className="relative flex items-center justify-center h-12 w-12 rounded-2xl border border-gray-200 bg-white text-gray-500 hover:text-violet-600 hover:border-violet-200 transition-colors shrink-0">
+            <Bell size={20} />
+            {unread > 0 && <span className="absolute -top-1 -right-1 min-w-5 h-5 px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center">{unread}</span>}
+          </Link>
+        </div>
+
+        {/* Search Bar */}
+        <div className="bg-white rounded-2xl border border-gray-100 px-4 py-3 flex items-center gap-3 mb-4">
+          <Search size={20} className="text-gray-400 shrink-0" />
+          <input type="text" value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Search complaints or areas" className="flex-1 min-w-0 outline-none text-gray-700 placeholder-gray-400" />
+          <button onClick={() => setShowFilters((prev) => !prev)} aria-label="Filters" className={`shrink-0 transition-colors ${showFilters ? "text-violet-600" : "text-gray-400 hover:text-violet-600"}`}>
+            <SlidersHorizontal size={20} />
+          </button>
+        </div>
+
