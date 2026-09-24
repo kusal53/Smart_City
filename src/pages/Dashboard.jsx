@@ -126,3 +126,46 @@ function Dashboard() {
           </button>
         </div>
 
+        {showFilters && (
+          <div className="bg-white rounded-2xl border border-gray-100 p-4 mb-6">
+            <p className="text-xs font-bold tracking-wide text-gray-400 mb-2">STATUS</p>
+            <div className="flex flex-wrap gap-2 mb-4">
+              {[{ key: "all", label: "All" }, ...STATUSES].map((s) => (
+                <button key={s.key} onClick={() => setStatus(s.key)} className={chip(status === s.key)}>
+                  {s.label}
+                </button>
+              ))}
+            </div>
+            <p className="text-xs font-bold tracking-wide text-gray-400 mb-2">CATEGORY</p>
+            <div className="flex flex-wrap gap-2">
+              {[{ key: "all", label: "All" }, ...CATEGORIES].map((c) => (
+                <button key={c.key} onClick={() => setCategory(c.key)} className={chip(category === c.key)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Progress INFO */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
+          {stat.map(({ key, icon: Icon, value, label }) => (
+            <button key={key} onClick={() => navigate(key === "ward" ? "/dashboard" : `/my-issues?status=${key}`)} className="bg-white border border-gray-100 rounded-2xl p-4 text-left hover:border-violet-200 transition-colors">
+              <div className="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center mb-3">
+                <Icon size={20} />
+              </div>
+              <h2 className="text-2xl font-bold text-gray-900">{value}</h2>
+              <p className="text-sm text-gray-400">{label}</p>
+            </button>
+          ))}
+        </div>
+
+        {/* Quick Report Menu */}
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-bold text-gray-900">Quick Report</h2>
+          <Link to="/newReport" className="flex items-center gap-1.5 text-sm font-medium text-purple-700 hover:underline">
+            See All
+            <ArrowRight size={18} />
+          </Link>
+        </div>
+
