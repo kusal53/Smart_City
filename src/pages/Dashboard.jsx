@@ -169,3 +169,49 @@ function Dashboard() {
           </Link>
         </div>
 
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+          {CATEGORIES.map(({ key, label, icon: Icon }) => (
+            <Link key={key} to={`/newReport?category=${key}`} className="bg-white border border-gray-100 rounded-2xl p-4 flex flex-col items-center gap-2 hover:border-violet-200 transition-colors">
+              <div className="w-11 h-11 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center">
+                <Icon size={20} />
+              </div>
+              <span className="text-xs font-bold tracking-wide text-gray-800 uppercase">{label}</span>
+            </Link>
+          ))}
+        </div>
+
+        {/* Recent Work */}
+        <div className="flex items-center justify-between mb-4">
+          <h2 className="font-bold text-gray-900">Recent Near You</h2>
+          <span className="text-xs text-gray-400">
+            {reports.length} {reports.length === 1 ? "report" : "reports"}
+          </span>
+        </div>
+
+        {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+        {loading ? (
+          <div className="bg-white border border-gray-100 rounded-2xl py-12 text-center">
+            <p className="text-sm text-gray-400">Loading reports...</p>
+          </div>
+        ) : reports.length === 0 ? (
+          <div className="bg-white border border-gray-100 rounded-2xl py-12 text-center">
+            <div className="w-12 h-12 rounded-full bg-violet-50 text-violet-600 flex items-center justify-center mx-auto mb-3">
+              <Search size={20} />
+            </div>
+            <p className="text-sm font-medium text-gray-700">No reports match your search</p>
+            <p className="text-xs text-gray-400 mt-1">Try a different term or clear the filters.</p>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {reports.slice(0, 8).map((report) => (
+              <ReportCard key={report.id} report={report} onUpvote={handleUpvote} />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default Dashboard;
