@@ -70,3 +70,36 @@ function ForgotPassword() {
                   <input type="tel" value={mobile} onChange={(e) => setMobile(e.target.value)} placeholder="+977 98 1234 5678" className="w-full outline-none bg-transparent" />
                 </div>
 
+                <label className="text-xs font-semibold text-gray-500 tracking-wide">NEW PASSWORD</label>
+                <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-4">
+                  <Lock size={18} className="text-purple-500" />
+                  <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} placeholder="At least 8 characters" className="w-full outline-none bg-transparent" />
+                </div>
+
+                <label className="text-xs font-semibold text-gray-500 tracking-wide">CONFIRM NEW PASSWORD</label>
+                <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-6">
+                  <Lock size={18} className="text-purple-500" />
+                  <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} placeholder="Repeat your password" className="w-full outline-none bg-transparent" />
+                </div>
+
+                {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+                <button type="submit" disabled={submitting} className="w-full bg-purple-500 text-white p-3 rounded-lg font-semibold hover:opacity-90 transition disabled:opacity-60">
+                  Update Password →
+                </button>
+              </>
+            )}
+          </form>
+
+          <p className="text-center text-gray-600 relative -top-25">
+            <Link to="/login" className="text-purple-600 font-semibold hover:underline">
+              Back to sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default ForgotPassword;
