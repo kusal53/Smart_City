@@ -30,3 +30,37 @@ function Login() {
     setChecking(false);
   }
 
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+
+    if (!email.trim() || !password) {
+      setError("Enter your email and password.");
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const result = await signIn(email, password, remember);
+
+      // An unconfirmed address uses the registration confirmation screen.
+      if (result.verification_required) {
+        navigate("/verify-email", { replace: true });
+        return;
+      }
+
+      // Every successful password check now sends an OTP to the account email.
+      if (result.login_otp_required) {
+        navigate("/verify-login", { replace: true, state: { from } });
+        return;
+      }
+
+      navigate(from, { replace: true });
+    } catch (err) {
+      setOffline(Boolean(err.offline));
+      if (!err.offline) setError(err.message);
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
