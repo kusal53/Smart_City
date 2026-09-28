@@ -97,3 +97,34 @@ function Login() {
               </button>
             </div>
 
+            <div className="flex justify-between items-center mb-6 text-sm">
+              <label className="flex items-center gap-2 text-gray-600">
+                <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} />
+                Remember me
+              </label>
+              <Link to="/forgotPassword" className="text-purple-600 hover:underline">
+                Forgot password?
+              </Link>
+            </div>
+
+            {offline && <ApiOffline onRetry={retryConnection} retrying={checking} />}
+            {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+            <button type="submit" disabled={submitting || offline} className="w-full bg-purple-500 text-white p-3 rounded-lg font-semibold hover:opacity-90 transition disabled:opacity-60">
+              {submitting ? "Checking..." : "Sign In →"}
+            </button>
+          </form>
+
+          <p className="text-center text-gray-600 relative -top-25">
+            Don't have an account?{" "}
+            <Link to="/signup" className="text-purple-600 font-semibold hover:underline">
+              Sign up now
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default Login;
