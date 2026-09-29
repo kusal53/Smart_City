@@ -81,3 +81,42 @@ function MyIssues() {
           </Link>
         </div>
 
+        <div className="flex flex-wrap gap-2 mb-6">
+          {tabs.map((tab) => (
+            <button key={tab.key} onClick={() => setSearchParams(tab.key === "all" ? {} : { status: tab.key })} className={`text-xs font-medium px-3 py-1.5 rounded-full border ${status === tab.key ? "bg-violet-600 text-white border-violet-600" : "bg-white text-gray-600 border-gray-200 hover:border-gray-300"}`}>
+              {tab.label}
+              <span className="ml-1.5 opacity-70">{tab.key === "all" ? counts.total : counts[tab.key]}</span>
+            </button>
+          ))}
+        </div>
+
+        {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+        {loading ? (
+          <div className="bg-white border border-gray-100 rounded-2xl py-16 text-center">
+            <p className="text-sm text-gray-400">Loading your reports...</p>
+          </div>
+        ) : reports.length === 0 ? (
+          <div className="bg-white border border-gray-100 rounded-2xl py-16 text-center">
+            <div className="w-12 h-12 rounded-full bg-violet-50 flex items-center justify-center mx-auto mb-3">
+              <ClipboardList size={20} className="text-violet-600" />
+            </div>
+            <p className="text-sm font-medium text-gray-700">Nothing here yet</p>
+            <p className="text-xs text-gray-400 mt-1">Reports you file will show up here with their status.</p>
+            <Link to="/newReport" className="inline-block mt-4 bg-purple-700 text-white text-sm font-semibold px-5 py-2.5 rounded-2xl hover:bg-purple-800 transition-colors">
+              File a report
+            </Link>
+          </div>
+        ) : (
+          <div className="space-y-3">
+            {reports.map((report) => (
+              <ReportCard key={report.id} report={report} onUpvote={handleUpvote} />
+            ))}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default MyIssues;
