@@ -128,3 +128,56 @@ function NewReport() {
                   </div>
                 ))}
 
+                {photos.length < MAX_PHOTOS && (
+                  <>
+                    <input ref={cameraInput} type="file" accept="image/*" capture="environment" onChange={handleFiles} className="hidden" />
+                    <button onClick={() => cameraInput.current.click()} className="aspect-square rounded-2xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center gap-1 text-gray-400 hover:border-gray-300">
+                      <Camera size={18} />
+                      <span className="text-[11px] font-medium">Camera</span>
+                    </button>
+                    <input ref={galleryInput} type="file" accept="image/*" multiple onChange={handleFiles} className="hidden" />
+                    <button onClick={() => galleryInput.current.click()} className="aspect-square rounded-2xl border-2 border-dashed border-gray-200 flex flex-col items-center justify-center gap-1 text-gray-400 hover:border-gray-300">
+                      <ImageIcon size={18} />
+                      <span className="text-[11px] font-medium">Gallery</span>
+                    </button>
+                  </>
+                )}
+
+                {Array.from({ length: Math.max(0, MAX_PHOTOS - photos.length - 2) }).map((_, index) => (
+                  <div key={`slot-${index}`} className="aspect-square rounded-2xl border-2 border-dashed border-gray-200" />
+                ))}
+              </div>
+            </div>
+
+            {/* Right column */}
+            <div>
+              <label className="text-xs font-bold tracking-wide text-purple-700 mb-1 block">TITLE</label>
+              <input type="text" value={title} onChange={edit(setTitle)} maxLength={80} placeholder="Large pothole on main road" className="w-full bg-gray-100 rounded-xl px-4 py-3 mb-4 outline-none text-gray-800 placeholder:text-gray-400" />
+
+              <label className="text-xs font-bold tracking-wide text-gray-400 mb-1 block">DESCRIPTION</label>
+              <textarea value={description} onChange={edit(setDescription)} rows={4} maxLength={500} placeholder="Add more context to help officers locate and understand the issue..." className="w-full bg-gray-100 rounded-xl px-4 py-3 outline-none resize-none text-gray-800 placeholder:text-gray-400" />
+              <p className="text-right text-gray-400 text-xs mt-1 mb-8">{description.length}/500</p>
+
+              <h2 className="font-bold text-gray-900 mb-3">Location</h2>
+              <div className="flex items-center gap-2 bg-gray-100 rounded-xl px-4 py-3 mb-2">
+                <MapPin size={18} className="text-violet-600 shrink-0" />
+                <input type="text" value={location} onChange={edit(setLocation)} maxLength={200} placeholder="Street, landmark or block" className="w-full min-w-0 bg-transparent outline-none text-gray-800 placeholder:text-gray-400" />
+              </div>
+              <p className="text-xs text-gray-400 mb-8">
+                Write the street, landmark or block so an officer can find it. The report is filed under {user.ward}.
+              </p>
+
+              {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+              <button onClick={handleSubmit} disabled={submitting} className="w-full bg-purple-700 text-white font-bold py-4 rounded-2xl hover:bg-purple-800 transition-colors disabled:opacity-60">
+                {submitting ? "Submitting..." : "Submit Report"}
+              </button>
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+export default NewReport;
