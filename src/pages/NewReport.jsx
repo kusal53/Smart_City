@@ -93,3 +93,38 @@ function NewReport() {
             <div className="h-1.5 bg-purple-700 rounded-full transition-all" style={{ width: `${(step / 3) * 100}%` }} />
           </div>
 
+          {/* Card */}
+          <div className="bg-white rounded-3xl border border-gray-100 p-8 grid grid-cols-1 md:grid-cols-2 gap-10">
+            {/* Left column */}
+            <div>
+              <h2 className="font-bold text-gray-900 mb-4">What are you reporting?</h2>
+              <div className="grid grid-cols-2 gap-4 mb-8">
+                {CATEGORIES.map(({ key, label, icon: Icon }) => {
+                  const isSelected = selectedCategory === key;
+                  return (
+                    <button key={key} onClick={() => setSelectedCategory(key)} className={`flex flex-col items-center justify-center gap-2 py-6 rounded-2xl border-2 transition-colors ${isSelected ? "border-purple-600 bg-white" : "border-gray-200 hover:border-gray-300"}`}>
+                      <div className={`w-12 h-12 rounded-full flex items-center justify-center ${isSelected ? "bg-violet-50 text-violet-600" : "bg-gray-100 text-gray-400"}`}>
+                        <Icon size={20} />
+                      </div>
+                      <span className="text-xs font-bold tracking-wide text-gray-800 uppercase">{label}</span>
+                    </button>
+                  );
+                })}
+              </div>
+
+              <h2 className="font-bold text-gray-900 mb-3 flex items-center justify-between">
+                Photos
+                <span className="text-xs font-normal text-gray-400">
+                  {photos.length} of {MAX_PHOTOS} uploaded
+                </span>
+              </h2>
+              <div className="grid grid-cols-4 gap-3">
+                {photos.map((photo, index) => (
+                  <div key={index} className="relative rounded-2xl overflow-hidden aspect-square bg-gray-200">
+                    <img src={photo} alt={`Report photo ${index + 1}`} className="w-full h-full object-cover" />
+                    <button onClick={() => setPhotos((prev) => prev.filter((_, i) => i !== index))} aria-label="Remove photo" className="absolute top-1.5 right-1.5 w-5 h-5 rounded-full bg-black/60 text-white flex items-center justify-center">
+                      <X size={14} />
+                    </button>
+                  </div>
+                ))}
+
