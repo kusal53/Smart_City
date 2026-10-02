@@ -40,3 +40,53 @@ function Notifications() {
       setUnread(getUnread());
     };
 
+    window.addEventListener("ck-notifications", receive);
+    return () => window.removeEventListener("ck-notifications", receive);
+  }, []);
+
+  async function handleMarkRead() {
+    try {
+      const data = await markNotificationsRead();
+      setNotifications(data.notifications);
+      setUnread(data.unread);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleClear() {
+    try {
+      const data = await clearNotifications();
+      setNotifications(data.notifications);
+      setUnread(data.unread);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleDelete(event, notificationId) {
+    event.preventDefault();
+    event.stopPropagation();
+    try {
+      const data = await deleteNotification(notificationId);
+      setNotifications(data.notifications);
+      setUnread(data.unread);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function handleOpen(event, notification) {
+    if (notification.read) return;
+
+    event.preventDefault();
+    try {
+      const count = await markNotificationRead(notification.id);
+      setNotifications((current) => current.map((item) => item.id === notification.id ? { ...item, read: true } : item));
+      setUnread(count);
+      navigate(notification.report_id ? `/comment/${notification.report_id}` : "/dashboard");
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
