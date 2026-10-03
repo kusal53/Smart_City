@@ -90,3 +90,35 @@ function Notifications() {
     }
   }
 
+  return (
+    <div className="flex min-h-screen bg-gray-50">
+      <Sidebar />
+
+      <main className="flex-1 min-w-0 p-6 pb-24 md:pb-6">
+        <div className="flex items-center justify-between gap-4 mb-6">
+          <div className="flex items-center gap-4">
+            <button onClick={() => navigate(-1)} aria-label="Go back" className="text-gray-700">
+              <ArrowLeft size={20} />
+            </button>
+            <div>
+              <h1 className="text-2xl font-bold text-gray-900">Notifications</h1>
+              <p className="text-sm text-gray-400 mt-1">{unread > 0 ? `${unread} unread` : "You are all caught up"}</p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {unread > 0 && (
+              <button onClick={handleMarkRead} className="bg-purple-100 text-purple-700 text-sm font-semibold px-4 py-2 rounded-full hover:bg-purple-200">
+                Mark all read
+              </button>
+            )}
+            {notifications.length > 0 && (
+              <button onClick={handleClear} aria-label="Clear notifications" className="w-9 h-9 rounded-full flex items-center justify-center text-gray-400 hover:bg-gray-100 hover:text-red-500">
+                <Trash2 size={18} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
