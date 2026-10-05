@@ -87,3 +87,60 @@ function Profile() {
           </button>
         </div>
 
+        {/* Profile photo */}
+        <div className="flex flex-col items-center mb-10">
+          <div className="relative">
+            <div className="w-28 h-28 bg-purple-100 rounded-3xl flex items-center justify-center overflow-hidden">
+              {form.avatar_url ? <img src={form.avatar_url} alt={fullName(form)} className="w-full h-full object-cover" /> : <span className="text-purple-700 font-bold text-3xl">{initials(`${form.first_name} ${form.last_name}`)}</span>}
+            </div>
+            <input ref={photoInput} type="file" accept="image/*" onChange={handlePhoto} className="hidden" />
+            <button onClick={() => photoInput.current.click()} aria-label="Change profile photo" className="absolute bottom-0 right-0 bg-purple-700 p-2 rounded-xl">
+              <Camera size={18} className="text-white" />
+            </button>
+          </div>
+          <button onClick={() => photoInput.current.click()} className="text-purple-700 font-medium mt-3">
+            Change profile photo
+          </button>
+          {form.avatar_url && (
+            <button onClick={() => update("avatar_url", null)} className="text-gray-400 text-sm mt-1 hover:text-red-500">
+              Remove photo
+            </button>
+          )}
+        </div>
+
+        {/* First name / Last name */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+          <div>
+            <label className="font-semibold text-gray-800">First Name</label>
+            <div className="flex items-center gap-3 border border-gray-200 rounded-xl px-4 py-3 mt-2">
+              <User size={18} className="text-violet-600" />
+              <input type="text" value={form.first_name} onChange={(e) => update("first_name", e.target.value)} className="flex-1 min-w-0 outline-none" />
+              <Pencil size={18} className="text-gray-400" />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-semibold text-gray-800">Last Name</label>
+            <div className="flex items-center gap-3 border border-gray-200 rounded-xl px-4 py-3 mt-2">
+              <User size={18} className="text-violet-600" />
+              <input type="text" value={form.last_name} onChange={(e) => update("last_name", e.target.value)} className="flex-1 min-w-0 outline-none" />
+              <Pencil size={18} className="text-gray-400" />
+            </div>
+          </div>
+        </div>
+
+        {/* Email / Mobile */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+          <div>
+            <div className="flex items-center justify-between">
+              <label className="font-semibold text-gray-800">Email Address</label>
+              <span className="flex items-center gap-1 text-gray-400 text-xs font-semibold">
+                <Lock size={14} /> READ-ONLY
+              </span>
+            </div>
+            <div className="flex items-center gap-3 bg-gray-100 rounded-xl px-4 py-3 mt-2">
+              <Mail size={18} className="text-gray-400" />
+              <input type="email" value={stored.email} disabled className="flex-1 min-w-0 outline-none bg-transparent text-purple-700" />
+            </div>
+          </div>
+
