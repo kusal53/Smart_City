@@ -191,3 +191,43 @@ function Profile() {
           </div>
         </div>
 
+        {/* Bio */}
+        <div className="mb-4">
+          <label className="font-semibold text-gray-800">Bio</label>
+          <textarea value={form.bio} onChange={(e) => update("bio", e.target.value)} maxLength={200} rows={4} placeholder="Tell your ward a little about yourself..." className="w-full bg-gray-100 rounded-xl px-4 py-3 mt-2 outline-none resize-none" />
+          <p className="text-right text-gray-400 text-sm mt-1">{form.bio.length}/200</p>
+        </div>
+
+        {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+        {/* Delete account */}
+        <button onClick={() => setConfirmDelete(true)} className="w-full flex items-center gap-4 bg-red-50 rounded-2xl px-6 py-5 text-left hover:bg-red-100">
+          <div className="bg-red-100 p-3 rounded-xl">
+            <Trash2 size={20} className="text-red-600" />
+          </div>
+          <div className="flex-1">
+            <h3 className="text-red-600 font-bold">Delete account</h3>
+            <p className="text-red-400 text-sm">Permanent. All reports & data removed.</p>
+          </div>
+          <ChevronRight size={20} className="text-red-400" />
+        </button>
+      </div>
+
+      {confirmDelete && (
+        <Modal title="Delete your account?" onClose={() => setConfirmDelete(false)}>
+          <p className="text-sm text-gray-500 mb-6">Your profile, reports, comments and notifications will be permanently removed. This cannot be undone.</p>
+          <div className="flex gap-3">
+            <button onClick={() => setConfirmDelete(false)} className="flex-1 border border-gray-200 rounded-xl py-3 font-semibold text-gray-600 hover:bg-gray-50">
+              Cancel
+            </button>
+            <button onClick={handleDelete} className="flex-1 bg-red-500 text-white rounded-xl py-3 font-semibold hover:bg-red-600">
+              Delete account
+            </button>
+          </div>
+        </Modal>
+      )}
+    </div>
+  );
+}
+
+export default Profile;
