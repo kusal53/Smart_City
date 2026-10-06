@@ -144,3 +144,50 @@ function Profile() {
             </div>
           </div>
 
+          <div>
+            <div className="flex items-center justify-between">
+              <label className="font-semibold text-gray-800">Mobile Number</label>
+              <span className="flex items-center gap-1 text-emerald-600 text-xs font-semibold">
+                <BadgeCheck size={14} /> VERIFIED
+              </span>
+            </div>
+            <div className="flex items-center gap-3 border border-gray-200 rounded-xl px-4 py-3 mt-2">
+              <Smartphone size={18} className="text-gray-400" />
+              <input type="tel" value={form.mobile} onChange={(e) => update("mobile", e.target.value)} className="flex-1 min-w-0 outline-none" />
+              <Pencil size={18} className="text-gray-400" />
+            </div>
+          </div>
+        </div>
+
+        {/* Area / Ward */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
+          <div>
+            <label className="font-semibold text-gray-800">Area</label>
+            <div className="flex items-center gap-3 border border-gray-200 rounded-xl px-4 py-3 mt-2">
+              <MapPin size={18} className="text-violet-600" />
+              <input type="text" value={form.area} onChange={(e) => update("area", e.target.value)} placeholder="Koteshwor" className="flex-1 min-w-0 outline-none" />
+              <Pencil size={18} className="text-gray-400" />
+            </div>
+          </div>
+
+          <div>
+            <label className="font-semibold text-gray-800">{stored.role === "authority" ? "Assigned ward" : "Ward"}</label>
+            {stored.role === "authority" ? (
+              <div className="border border-gray-200 rounded-xl px-4 py-3 mt-2">
+                <p className="text-gray-800">{stored.ward}</p>
+                <p className="text-xs text-gray-400 mt-1">Assigned during account setup; contact your system administrator to change it.</p>
+              </div>
+            ) : (
+              <div className="flex items-center gap-3 border border-gray-200 rounded-xl px-4 py-3 mt-2">
+                <MapPin size={18} className="text-violet-600" />
+                <select value={form.ward_id} onChange={(e) => update("ward_id", e.target.value)} className="flex-1 min-w-0 outline-none bg-transparent">
+                  {wards.length === 0 && <option value={form.ward_id}>Loading wards...</option>}
+                  {wards.map((ward) => (
+                    <option key={ward.id} value={ward.id}>{ward.name}</option>
+                  ))}
+                </select>
+              </div>
+            )}
+          </div>
+        </div>
+
