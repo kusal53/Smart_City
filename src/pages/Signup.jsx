@@ -150,3 +150,39 @@ function Signup() {
               </p>
             )}
 
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">PASSWORD</label>
+            <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-4">
+              <Lock size={18} className="text-purple-500" />
+              <input type={showPassword ? "text" : "password"} value={form.password} onChange={(e) => update("password", e.target.value)} placeholder="At least 8 characters" className="w-full outline-none bg-transparent" />
+              <button type="button" onClick={() => setShowPassword((prev) => !prev)} aria-label={showPassword ? "Hide password" : "Show password"}>
+                {showPassword ? <EyeOff size={18} className="text-gray-400" /> : <Eye size={18} className="text-gray-400" />}
+              </button>
+            </div>
+
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">CONFIRM PASSWORD</label>
+            <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-6">
+              <Lock size={18} className="text-purple-500" />
+              <input type={showPassword ? "text" : "password"} value={form.confirm} onChange={(e) => update("confirm", e.target.value)} placeholder="Repeat your password" className="w-full outline-none bg-transparent" />
+            </div>
+
+            {offline && <ApiOffline onRetry={retryConnection} retrying={checking} />}
+            {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+
+            <button type="submit" disabled={submitting || offline} className="w-full bg-purple-500 text-white p-3 rounded-lg font-semibold hover:opacity-90 transition disabled:opacity-60">
+              Create Account →
+            </button>
+          </form>
+
+          <p className="text-center text-gray-600 relative -top-25">
+            Already have an account?{" "}
+            <Link to="/login" className="text-purple-600 font-semibold hover:underline">
+              Sign in
+            </Link>
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default Signup;
