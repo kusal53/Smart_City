@@ -93,3 +93,60 @@ function Signup() {
             <p className="text-white/80 mt-1">Follow issues in your ward.</p>
           </div>
 
+          <form onSubmit={handleSubmit} className="bg-white rounded-4xl shadow-lg w-full p-8 -mt-16 relative z-3 -top-30">
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <label className="text-xs font-semibold text-gray-500 tracking-wide">FIRST NAME</label>
+                <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-4">
+                  <User size={18} className="text-purple-500" />
+                  <input type="text" value={form.first_name} onChange={(e) => update("first_name", e.target.value)} placeholder="Rahul" className="w-full min-w-0 outline-none bg-transparent" />
+                </div>
+              </div>
+              <div>
+                <label className="text-xs font-semibold text-gray-500 tracking-wide">LAST NAME</label>
+                <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-4">
+                  <User size={18} className="text-purple-500" />
+                  <input type="text" value={form.last_name} onChange={(e) => update("last_name", e.target.value)} placeholder="Sharma" className="w-full min-w-0 outline-none bg-transparent" />
+                </div>
+              </div>
+            </div>
+
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">EMAIL ADDRESS</label>
+            <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-4">
+              <Mail size={18} className="text-purple-500" />
+              <input type="email" value={form.email} onChange={(e) => update("email", e.target.value)} placeholder="you@gmail.com" className="w-full outline-none bg-transparent" />
+            </div>
+
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">MOBILE NUMBER</label>
+            <div className="flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 mb-4">
+              <Smartphone size={18} className="text-purple-500" />
+              <input type="tel" value={form.mobile} onChange={(e) => update("mobile", e.target.value)} placeholder="98 1234 5678" className="w-full outline-none bg-transparent" />
+            </div>
+
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">YOUR WARD</label>
+            <div className={`flex items-center gap-2 border border-gray-200 bg-purple-50 rounded-lg p-3 mt-1 ${wardProblem ? "mb-2" : "mb-4"}`}>
+              <MapPin size={18} className="text-purple-500" />
+              <select value={form.ward_id} onChange={(e) => update("ward_id", e.target.value)} disabled={wardStatus !== "ready"} className="w-full outline-none bg-transparent disabled:text-gray-400">
+                {wardStatus !== "ready" && <option value="">{wardStatus === "loading" ? "Loading wards..." : "No wards to choose from"}</option>}
+                {wards.map((ward) => (
+                  <option key={ward.id} value={ward.id}>
+                    {ward.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+            {wardStatus === "error" && !offline && (
+              <p className="text-sm text-red-500 mb-4">
+                The ward list could not be loaded.{" "}
+                <button type="button" onClick={loadWards} className="text-purple-600 font-semibold hover:underline">
+                  Try again
+                </button>
+                .
+              </p>
+            )}
+            {wardStatus === "empty" && (
+              <p className="text-sm text-red-500 mb-4">
+                No wards exist yet. Load the starting data with <span className="font-mono">npm run db:setup</span>.
+              </p>
+            )}
+
