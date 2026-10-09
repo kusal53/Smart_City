@@ -50,3 +50,63 @@ function VerifyEmail({ mode = "signup" }) {
   function setDigit(index, value) {
     const typed = value.replace(/\D/g, "");
 
+    setCode((prev) => {
+      const next = [...prev];
+      if (typed === "") {
+        next[index] = "";
+        return next;
+      }
+      for (let i = 0; i < typed.length && index + i < BOXES; i += 1) next[index + i] = typed[i];
+      return next;
+    });
+
+    if (typed !== "") focusBox(index + typed.length);
+  }
+
+  // A box holds one character, so a code pasted from the email has to be spread
+  // across all six of them.
+  function handlePaste(e) {
+    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, BOXES);
+    if (!pasted) return;
+
+    e.preventDefault();
+    setCode(Array.from({ length: BOXES }, (_, i) => pasted[i] || ""));
+    focusBox(pasted.length);
+  }
+
+  function handleKeyDown(index, e) {
+    if (e.key === "Backspace" && code[index] === "") focusBox(index - 1);
+    if (e.key === "ArrowLeft") focusBox(index - 1);
+    if (e.key === "ArrowRight") focusBox(index + 1);
+  }
+
+  async function retryConnection() {
+    setChecking(true);
+    const up = await pingApi();
+    setOffline(!up);
+    if (up) setError("");
+    setChecking(false);
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError("");
+    setNotice("");
+
+    if (digits.length !== BOXES) return setError("Enter all six digits of the code.");
+
+    setStatus("verifying");
+    try {
+      await (isLogin ? verifyLoginCode(digits) : verifyEmail(digits));
+      setStatus("done");
+      setTimeout(() => navigate(returnPath, { replace: true }), 900);
+    } catch (err) {
+      setStatus("idle");
+      setOffline(Boolean(err.offline));
+      if (!err.offline) setError(err.message);
+      // A rejected code is never worth re-sending, so the boxes start clean.
+      setCode(Array(BOXES).fill(""));
+      focusBox(0);
+    }
+  }
+
