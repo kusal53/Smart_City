@@ -157,3 +157,68 @@ function VerifyEmail({ mode = "signup" }) {
             <p className="text-sm text-gray-500">We sent a 6-digit code to</p>
             <p className="font-semibold text-gray-800 break-all mb-6">{email}</p>
 
+            <label className="text-xs font-semibold text-gray-500 tracking-wide">{isLogin ? "SIGN-IN CODE" : "VERIFICATION CODE"}</label>
+            <div onPaste={handlePaste} className="flex justify-between gap-2 mt-2 mb-4">
+              {code.map((digit, index) => (
+                <input
+                  key={index}
+                  ref={(box) => {
+                    boxes.current[index] = box;
+                  }}
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete={index === 0 ? "one-time-code" : "off"}
+                  maxLength={1}
+                  value={digit}
+                  disabled={busy}
+                  onChange={(e) => setDigit(index, e.target.value)}
+                  onKeyDown={(e) => handleKeyDown(index, e)}
+                  onFocus={(e) => e.target.select()}
+                  aria-label={`Digit ${index + 1}`}
+                  className="w-12 h-14 text-center text-2xl font-semibold border border-gray-200 bg-purple-50 rounded-lg outline-none focus:border-purple-500 focus:bg-white transition disabled:opacity-60"
+                />
+              ))}
+            </div>
+
+            {status === "done" && (
+              <p className="flex items-center gap-2 text-sm text-green-600 mb-4">
+                <CheckCircle size={16} />
+                {isLogin ? "Code accepted. Taking you to your dashboard..." : "Email confirmed. Taking you to your dashboard..."}
+              </p>
+            )}
+            {offline && <ApiOffline onRetry={retryConnection} retrying={checking} />}
+            {error && <p className="text-sm text-red-500 mb-4">{error}</p>}
+            {notice && !error && status !== "done" && <p className="text-sm text-green-600 mb-4">{notice}</p>}
+
+            <button type="submit" disabled={busy || offline || digits.length !== BOXES} className="w-full bg-purple-500 text-white p-3 rounded-lg font-semibold hover:opacity-90 transition disabled:opacity-60">
+              {status === "verifying" ? "Verifying..." : isLogin ? "Verify sign-in →" : "Verify Email →"}
+            </button>
+
+            <div className="text-center text-sm text-gray-500 mt-6">
+              {cooldown > 0 ? (
+                <span>
+                  A new code can be sent in <span className="font-semibold text-gray-700">{cooldown}s</span>
+                </span>
+              ) : (
+                <button type="button" onClick={handleResend} disabled={busy || offline} className="inline-flex items-center gap-2 font-semibold text-purple-600 hover:underline disabled:opacity-60 disabled:no-underline">
+                  <RefreshCw size={14} className={status === "sending" ? "animate-spin" : ""} />
+                  {status === "sending" ? "Sending..." : "Send a new code"}
+                </button>
+              )}
+            </div>
+
+            <button type="button" onClick={useAnotherEmail} disabled={busy} className="w-full text-gray-500 text-sm mt-4 hover:text-purple-600 disabled:opacity-60">
+              Use a different email
+            </button>
+          </form>
+
+          <p className="text-center text-sm text-gray-500 relative -top-25 px-6">
+            The code expires in 10 minutes. Check your spam folder if it has not arrived.
+          </p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default VerifyEmail;
