@@ -110,3 +110,50 @@ function VerifyEmail({ mode = "signup" }) {
     }
   }
 
+  async function handleResend() {
+    setError("");
+    setNotice("");
+    setStatus("sending");
+
+    try {
+      await (isLogin ? resendLoginCode() : resendCode());
+      setNotice(`A new code is on its way to ${email}.`);
+      setCooldown(RESEND_WAIT);
+      setCode(Array(BOXES).fill(""));
+      focusBox(0);
+    } catch (err) {
+      setOffline(Boolean(err.offline));
+      if (!err.offline) setError(err.message);
+    } finally {
+      setStatus("idle");
+    }
+  }
+
+  // Leaving clears the pending authentication step on the API too, so the next
+  // person to use this browser does not land back on someone else's code screen.
+  async function useAnotherEmail() {
+    await signOut().catch(() => {});
+    navigate(isLogin ? "/login" : "/signup", { replace: true });
+  }
+
+  return (
+    <div className="bg-gray-100 min-h-screen">
+      <div className="bg-white p-4 flex items-center gap-3 shadow-sm relative z-2">
+        <Landmark size={50} strokeWidth={2} className="p-3 rounded-2xl bg-purple-800 text-white" />
+        <h1 className="text-2xl font-bold text-purple-600">ComplainKendra</h1>
+      </div>
+
+      <div className="flex justify-center items-start pt-10 px-4">
+        <div className="flex flex-col items-center w-full max-w-md">
+          <div className="bg-purple-500 rounded-4xl shadow-lg w-full pt-30 pb-24 px-8 flex flex-col items-center relative -top-30 z-1">
+            <div className="bg-white/10 border border-white/30 rounded-2xl p-3 mb-4">
+              <MailCheck size={40} strokeWidth={2} className="text-white" />
+            </div>
+            <h2 className="text-3xl font-bold text-white">Check your email</h2>
+            <p className="text-white/80 mt-1">{isLogin ? "Enter one code to finish signing in." : "One code and your account is ready."}</p>
+          </div>
+
+          <form onSubmit={handleSubmit} className="bg-white rounded-4xl shadow-lg w-full p-8 -mt-16 relative z-3 -top-30">
+            <p className="text-sm text-gray-500">We sent a 6-digit code to</p>
+            <p className="font-semibold text-gray-800 break-all mb-6">{email}</p>
+
