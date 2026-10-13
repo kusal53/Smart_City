@@ -27,3 +27,36 @@ function db()
     return $pdo;
 }
 
+function iso($datetime)
+{
+    return $datetime ? str_replace(' ', 'T', substr($datetime, 0, 19)) . 'Z' : null;
+}
+
+function now()
+{
+    return gmdate('Y-m-d H:i:s');
+}
+
+function query($sql, $params = [])
+{
+    $statement = db()->prepare($sql);
+    $statement->execute($params);
+    return $statement;
+}
+
+function fetch_all($sql, $params = [])
+{
+    return query($sql, $params)->fetchAll();
+}
+
+function fetch_one($sql, $params = [])
+{
+    $row = query($sql, $params)->fetch();
+    return $row === false ? null : $row;
+}
+
+function fetch_value($sql, $params = [])
+{
+    $value = query($sql, $params)->fetchColumn();
+    return $value === false ? null : $value;
+}
