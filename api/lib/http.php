@@ -34,3 +34,37 @@ function start_api_session()
     ]);
     session_start();
 
+    // Keep a remembered session alive across browser restarts.
+    if (!empty($_SESSION['remember'])) {
+        remember_session_cookie();
+    }
+}
+
+function remember_session_cookie()
+{
+    setcookie(session_name(), session_id(), [
+        'expires' => time() + 60 * 60 * 24 * 30,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => is_production(),
+    ]);
+}
+
+function clear_session()
+{
+    $_SESSION = [];
+    setcookie(session_name(), '', [
+        'expires' => time() - 3600,
+        'path' => '/',
+        'httponly' => true,
+        'samesite' => 'Lax',
+        'secure' => is_production(),
+    ]);
+    session_destroy();
+}
+
+function request_body()
+{
+    static $body = null;
+
