@@ -103,3 +103,37 @@ function required($value, $message, $max = null)
     return $value;
 }
 
+function valid_email($email)
+{
+    return filter_var($email, FILTER_VALIDATE_EMAIL) !== false;
+}
+
+
+const EMAIL_PROVIDERS = [
+    'gmail.com', 'googlemail.com',
+    'outlook.com', 'outlook.in', 'hotmail.com', 'hotmail.co.uk', 'live.com', 'msn.com',
+    'yahoo.com', 'yahoo.co.in', 'yahoo.co.uk', 'ymail.com', 'rocketmail.com',
+    'icloud.com', 'me.com', 'mac.com',
+    'proton.me', 'protonmail.com', 'pm.me',
+    'aol.com', 'gmx.com', 'gmx.net', 'mail.com', 'zoho.com', 'yandex.com',
+    'tuta.com', 'tutanota.com', 'fastmail.com', 'hey.com',
+];
+
+const EMAIL_DOMAIN_SUFFIXES = ['.gov.np', '.edu.np', '.ac.np'];
+
+const UNKNOWN_EMAIL_PROVIDER = 'Use an email address from a well-known provider, such as Gmail, Outlook, Yahoo or iCloud.';
+const NAME_HAS_DIGITS = 'Your name cannot contain numbers.';
+const MOBILE_NOT_TEN_DIGITS = 'Enter a mobile number with exactly 10 digits.';
+
+function known_email_provider($email)
+{
+    $at = strrpos((string) $email, '@');
+    if ($at === false) return false;
+
+    $domain = strtolower(substr($email, $at + 1));
+    if (in_array($domain, EMAIL_PROVIDERS, true)) return true;
+
+    foreach (EMAIL_DOMAIN_SUFFIXES as $suffix) {
+        if (str_ends_with($domain, $suffix)) return true;
+    }
+
