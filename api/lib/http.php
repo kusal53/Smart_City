@@ -68,3 +68,38 @@ function request_body()
 {
     static $body = null;
 
+    if ($body === null) {
+        $raw = file_get_contents('php://input');
+        $body = $raw === '' ? [] : json_decode($raw, true);
+        if (!is_array($body)) fail('The request body could not be read.', 400);
+    }
+
+    return $body;
+}
+
+function input($key, $default = '')
+{
+    $body = request_body();
+    if (!array_key_exists($key, $body) || $body[$key] === null) return $default;
+    return is_string($body[$key]) ? trim($body[$key]) : $body[$key];
+}
+
+function input_list($key)
+{
+    $body = request_body();
+    return isset($body[$key]) && is_array($body[$key]) ? array_values($body[$key]) : [];
+}
+
+function param($key, $default = '')
+{
+    return isset($_GET[$key]) ? trim((string) $_GET[$key]) : $default;
+}
+
+function required($value, $message, $max = null)
+{
+    if (!is_string($value) || trim($value) === '') fail($message, 422);
+    $value = trim($value);
+    if ($max !== null && mb_strlen($value) > $max) fail($message, 422);
+    return $value;
+}
+
