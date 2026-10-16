@@ -137,3 +137,39 @@ function known_email_provider($email)
         if (str_ends_with($domain, $suffix)) return true;
     }
 
+    return false;
+}
+
+function digits($value)
+{
+    return preg_replace('/\D/', '', (string) $value);
+}
+
+// A person's name is letters, not digits.
+function has_digit($value)
+{
+    return preg_match('/\d/', (string) $value) === 1;
+}
+
+function valid_mobile($value)
+{
+    return strlen(digits($value)) === 10;
+}
+
+function one_of($value, $allowed, $message)
+{
+    if (!in_array($value, $allowed, true)) fail($message, 422);
+    return $value;
+}
+
+function current_user_id()
+{
+    return isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : 0;
+}
+
+function require_auth()
+{
+    $id = current_user_id();
+    if ($id === 0) fail('You are not signed in.', 401);
+    return $id;
+}
