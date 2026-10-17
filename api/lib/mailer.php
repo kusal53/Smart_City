@@ -75,3 +75,40 @@ function send_mail($to, $subject, $html, $text)
             smtp_send($socket, $greeting, 250);
         }
 
+        if ($username !== '') {
+            smtp_send($socket, 'AUTH LOGIN', 334);
+            smtp_send($socket, base64_encode($username), 334, 'the username');
+            smtp_send($socket, base64_encode($password), 235, 'the password');
+        }
+
+        smtp_send($socket, 'MAIL FROM:<' . config('SMTP_FROM') . '>', 250);
+        smtp_send($socket, 'RCPT TO:<' . $to . '>', [250, 251]);
+        smtp_send($socket, 'DATA', 354);
+
+        fwrite($socket, mail_message($to, $subject, $html, $text) . "\r\n.\r\n");
+        smtp_send($socket, null, 250, 'the message');
+
+        fwrite($socket, "QUIT\r\n");
+    } finally {
+        fclose($socket);
+    }
+}
+
+function mail_client_name()
+{
+    $host = parse_url(config('APP_URL', ''), PHP_URL_HOST);
+    return $host ?: 'localhost';
+}
+
+// A header cannot contain a line break: that is how header injection works.
+function header_value($value)
+{
+    return trim(str_replace(["\r", "\n"], ' ', (string) $value));
+}
+
+function mail_encode($value)
+{
+    $value = header_value($value);
+    return preg_match('/[^\x20-\x7e]/', $value) ? '=?UTF-8?B?' . base64_encode($value) . '?=' : $value;
+}
+
