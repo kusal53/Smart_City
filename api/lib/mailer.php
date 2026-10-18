@@ -112,3 +112,37 @@ function mail_encode($value)
     return preg_match('/[^\x20-\x7e]/', $value) ? '=?UTF-8?B?' . base64_encode($value) . '?=' : $value;
 }
 
+function mail_message($to, $subject, $html, $text)
+{
+    $from = config('SMTP_FROM');
+    $boundary = 'ck' . bin2hex(random_bytes(12));
+
+    $headers = [
+        'From: ' . mail_encode(config('SMTP_FROM_NAME', 'ComplainKendra')) . ' <' . header_value($from) . '>',
+        'To: <' . header_value($to) . '>',
+        'Subject: ' . mail_encode($subject),
+        'Date: ' . gmdate('D, d M Y H:i:s') . ' +0000',
+        'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . substr($from, strrpos($from, '@') + 1) . '>',
+        'MIME-Version: 1.0',
+        'Content-Type: multipart/alternative; boundary="' . $boundary . '"',
+    ];
+
+    $body = [
+        '--' . $boundary,
+        'Content-Type: text/plain; charset=utf-8',
+        '',
+        $text,
+        '--' . $boundary,
+        'Content-Type: text/html; charset=utf-8',
+        '',
+        $html,
+        '--' . $boundary . '--',
+    ];
+
+    $message = implode("\n", $headers) . "\n\n" . implode("\n", $body);
+
+    // A line of its own that begins with a dot would end the message early.
+    $message = preg_replace('/^\./m', '..', str_replace(["\r\n", "\r"], "\n", $message));
+
+    return str_replace("\n", "\r\n", $message);
+}
