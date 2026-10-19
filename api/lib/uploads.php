@@ -25,3 +25,29 @@ function store_image($value, $message = 'That image could not be saved.')
         return $value;
     }
 
+    if (!preg_match('#^data:(image/[a-z+]+);base64,#i', $value, $match)) fail($message, 422);
+
+    $mime = strtolower($match[1]);
+    if (!isset(UPLOAD_TYPES[$mime])) fail('Only JPEG, PNG and WebP images can be attached.', 422);
+
+    $binary = base64_decode(substr($value, strlen($match[0])), true);
+    if ($binary === false) fail($message, 422);
+    if (strlen($binary) > UPLOAD_MAX_BYTES) fail('That image is too large. Please use a smaller photo.', 422);
+
+    $info = @getimagesizefromstring($binary);
+    if ($info === false || $info[0] < 1 || $info[1] < 1) fail($message, 422);
+
+    $name = bin2hex(random_bytes(16)) . '.' . UPLOAD_TYPES[$mime];
+    if (file_put_contents(uploads_dir() . '/' . $name, $binary) === false) {
+        fail($message, 500);
+    }
+
+    return '/api/uploads/' . $name;
+}
+
+function delete_upload($url)
+{
+    if (!is_string($url) || !str_starts_with($url, '/api/uploads/')) return;
+    $path = uploads_dir() . '/' . basename($url);
+    if (is_file($path)) @unlink($path);
+}
