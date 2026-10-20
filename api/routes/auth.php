@@ -41,3 +41,44 @@ function settings_record($userId)
     return $settings;
 }
 
+function sign_in($userId, $remember)
+{
+    // The only place a session is created, so it is also the only place that has to
+    // check the address was confirmed. Nothing behind require_auth() can be reached
+    // without passing through here first.
+    if (!fetch_value('SELECT email_verified_at FROM users WHERE id = ?', [$userId])) {
+        fail('Confirm your email address before signing in.', 403);
+    }
+
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $userId;
+    unset($_SESSION['pending_user_id'], $_SESSION['pending_email_user_id'], $_SESSION['pending_email'], $_SESSION['pending_login_user_id'], $_SESSION['pending_login_email'], $_SESSION['pending_login_remember']);
+
+    if ($remember) {
+        $_SESSION['remember'] = true;
+        remember_session_cookie();
+    }
+
+    return ['user' => user_record($userId), 'settings' => settings_record($userId)];
+}
+
+function auth_me()
+{
+    $id = current_user_id();
+
+    // A half-finished sign-up is reported too, so reloading the confirmation screen
+    // lands back on it instead of on the sign-in form.
+    $pendingEmail = isset($_SESSION['pending_email']) ? $_SESSION['pending_email'] : null;
+    $pendingLoginEmail = isset($_SESSION['pending_login_email']) ? $_SESSION['pending_login_email'] : null;
+
+    if ($id === 0) return json_response(['user' => null, 'settings' => null, 'pending_email' => $pendingEmail, 'pending_login_email' => $pendingLoginEmail]);
+
+    $user = user_record($id);
+    if (!$user) {
+        clear_session();
+        return json_response(['user' => null, 'settings' => null, 'pending_email' => null, 'pending_login_email' => null]);
+    }
+
+    json_response(['user' => $user, 'settings' => settings_record($id), 'pending_email' => null, 'pending_login_email' => null]);
+}
+
