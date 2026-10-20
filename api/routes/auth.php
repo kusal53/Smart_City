@@ -82,3 +82,44 @@ function auth_me()
     json_response(['user' => $user, 'settings' => settings_record($id), 'pending_email' => null, 'pending_login_email' => null]);
 }
 
+function auth_signup()
+{
+    $firstName = required(input('first_name'), 'Enter your first and last name.', 60);
+    $lastName = required(input('last_name'), 'Enter your first and last name.', 60);
+    $email = strtolower(required(input('email'), 'Enter a valid email address.', 160));
+    $mobile = required(input('mobile'), 'Enter a valid mobile number.', 30);
+    $password = input('password');
+    $wardId = (int) input('ward_id', 0);
+
+    if (has_digit($firstName) || has_digit($lastName)) fail(NAME_HAS_DIGITS, 422);
+    if (!valid_email($email)) fail('Enter a valid email address.', 422);
+    if (!known_email_provider($email)) fail(UNKNOWN_EMAIL_PROVIDER, 422);
+    if (!valid_mobile($mobile)) fail(MOBILE_NOT_TEN_DIGITS, 422);
+    if (!is_string($password) || strlen($password) < 8) fail('Your password must be at least 8 characters.', 422);
+
+    $ward = fetch_one('SELECT id, city FROM wards WHERE id = ?', [$wardId]);
+    if (!$ward) fail('Choose the ward you live in.', 422);
+
+    $existing = fetch_one('SELECT id, email_verified_at FROM users WHERE email = ?', [$email]);
+    if ($existing && $existing['email_verified_at'] !== null) {
+        fail('An account with this email already exists.', 409);
+    }
+
+    $hash = password_hash($password, PASSWORD_DEFAULT);
+
+    // The account and the code that activates it are written together. If the mail
+    // server will not take the message, the whole sign-up is undone rather than
+    // leaving an account nobody can reach behind.
+    db()->beginTransaction();
+
+    try {
+        $response = create_pending_account($existing, $firstName, $lastName, $email, $hash, $mobile, $ward);
+        db()->commit();
+    } catch (Throwable $error) {
+        db()->rollBack();
+        throw $error;
+    }
+
+    json_response($response, 201);
+}
+
