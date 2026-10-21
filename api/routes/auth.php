@@ -123,3 +123,44 @@ function auth_signup()
     json_response($response, 201);
 }
 
+function create_pending_account($existing, $firstName, $lastName, $email, $hash, $mobile, $ward)
+{
+    if ($existing) {
+        // The address was left behind by a sign-up that was never confirmed. Nobody
+        // has proved they own it yet, so what was typed now simply replaces it.
+        query(
+            'UPDATE users SET first_name = ?, last_name = ?, password_hash = ?, mobile = ?, ward_id = ?, city = ?
+             WHERE id = ?',
+            [$firstName, $lastName, $hash, $mobile, $ward['id'], $ward['city'], $existing['id']],
+        );
+
+        $userId = (int) $existing['id'];
+    } else {
+        query(
+            'INSERT INTO users (first_name, last_name, email, password_hash, mobile, ward_id, city)
+             VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$firstName, $lastName, $email, $hash, $mobile, $ward['id'], $ward['city']],
+        );
+
+        $userId = (int) db()->lastInsertId();
+        query('INSERT INTO user_settings (user_id) VALUES (?)', [$userId]);
+    }
+
+    // No session yet: the account stays inactive until the code that is on its way
+    // to this address comes back.
+    return start_verification($userId, $email);
+}
+
+function auth_login()
+{
+    $email = strtolower(input('email'));
+    $password = input('password');
+    $remember = (bool) input('remember', false);
+
+    if ($email === '' || $password === '') fail('Enter your email and password.', 422);
+
+    $user = fetch_one(
+        'SELECT id, password_hash, email_verified_at FROM users WHERE email = ?',
+        [$email],
+    );
+
