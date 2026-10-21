@@ -164,3 +164,43 @@ function auth_login()
         [$email],
     );
 
+    if (!$user || !password_verify($password, $user['password_hash'])) {
+        fail('Email or password is incorrect.', 401);
+    }
+
+    // Someone who abandoned the confirmation step picks it up again from here. The
+    // password was right, so this is the owner of the account either way.
+    if ($user['email_verified_at'] === null) {
+        return json_response(start_verification((int) $user['id'], $email));
+    }
+
+    // Password authentication is only the first step. A fresh email code is
+    // required before a session is created, even when the account has no PIN set.
+    json_response(start_login_verification((int) $user['id'], $email, $remember));
+}
+
+function auth_verify_pin()
+{
+    $pending = isset($_SESSION['pending_user_id']) ? (int) $_SESSION['pending_user_id'] : 0;
+    if ($pending === 0) fail('Sign in again to continue.', 401);
+
+    $pin = digits(input('pin'));
+    $hash = fetch_value('SELECT two_factor_pin_hash FROM users WHERE id = ?', [$pending]);
+
+    if (!$hash || !password_verify($pin, $hash)) fail('That verification PIN is incorrect.', 401);
+
+    json_response(sign_in($pending, (bool) input('remember', false)));
+}
+
+function auth_verify_login_code()
+{
+    $userId = isset($_SESSION['pending_login_user_id']) ? (int) $_SESSION['pending_login_user_id'] : 0;
+    if ($userId === 0) fail('Sign in again to continue.', 401);
+
+    consume_verification_code($userId, digits(input('code')));
+
+    $remember = !empty($_SESSION['pending_login_remember']);
+    unset($_SESSION['pending_login_user_id'], $_SESSION['pending_login_email'], $_SESSION['pending_login_remember']);
+    json_response(sign_in($userId, $remember));
+}
+
