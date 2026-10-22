@@ -204,3 +204,47 @@ function auth_verify_login_code()
     json_response(sign_in($userId, $remember));
 }
 
+function auth_logout()
+{
+    clear_session();
+    json_response(['ok' => true]);
+}
+
+function auth_forgot_password()
+{
+    $email = strtolower(input('email'));
+    $mobile = digits(input('mobile'));
+    $password = input('password');
+
+    if ($email === '' || $mobile === '') fail('Enter the email and mobile number on your account.', 422);
+    if (!is_string($password) || strlen($password) < 8) fail('Your new password must be at least 8 characters.', 422);
+
+    $user = fetch_one('SELECT id, mobile FROM users WHERE email = ?', [$email]);
+    if (!$user || digits($user['mobile']) !== $mobile) {
+        fail('We could not match that email and mobile number.', 404);
+    }
+
+    query(
+        'UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?',
+        [password_hash($password, PASSWORD_DEFAULT), now(), $user['id']],
+    );
+
+    json_response(['ok' => true]);
+}
+
+function auth_change_password()
+{
+    $userId = require_auth();
+    $current = input('current_password');
+    $next = input('new_password');
+
+    if (!is_string($next) || strlen($next) < 8) fail('Your new password must be at least 8 characters.', 422);
+
+    $hash = fetch_value('SELECT password_hash FROM users WHERE id = ?', [$userId]);
+    if (!password_verify($current, $hash)) fail('Your current password is incorrect.', 403);
+
+    query(
+        'UPDATE users SET password_hash = ?, password_changed_at = ? WHERE id = ?',
+        [password_hash($next, PASSWORD_DEFAULT), now(), $userId],
+    );
+
