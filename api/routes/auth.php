@@ -248,3 +248,46 @@ function auth_change_password()
         [password_hash($next, PASSWORD_DEFAULT), now(), $userId],
     );
 
+    json_response(['user' => user_record($userId)]);
+}
+
+function auth_two_factor()
+{
+    $userId = require_auth();
+    $body = request_body();
+    if (!array_key_exists('pin', $body)) fail('Choose a 6-digit PIN.', 422);
+
+    if ($body['pin'] === null) {
+        query('UPDATE users SET two_factor_pin_hash = NULL WHERE id = ?', [$userId]);
+        return json_response(['user' => user_record($userId)]);
+    }
+
+    $pin = digits($body['pin']);
+    if (strlen($pin) !== 6) fail('Choose a 6-digit PIN.', 422);
+
+    query('UPDATE users SET two_factor_pin_hash = ? WHERE id = ?', [password_hash($pin, PASSWORD_DEFAULT), $userId]);
+    json_response(['user' => user_record($userId)]);
+}
+
+/* ---------------- email verification ---------------- */
+
+const VERIFICATION_CODE_TTL = 600;    // a code is good for ten minutes
+const VERIFICATION_MAX_ATTEMPTS = 5;  // wrong guesses allowed per code
+const VERIFICATION_RESEND_WAIT = 60;  // seconds between codes
+const VERIFICATION_MAX_SENDS = 5;     // codes per ten-minute window
+
+function pending_verification_id()
+{
+    $id = isset($_SESSION['pending_email_user_id']) ? (int) $_SESSION['pending_email_user_id'] : 0;
+    if ($id === 0) fail('Start again to confirm your email address.', 401);
+    return $id;
+}
+
+function pending_verification($userId)
+{
+    return fetch_one(
+        'SELECT code_hash, expires_at, attempts, sends, sent_at FROM email_verifications WHERE user_id = ?',
+        [$userId],
+    );
+}
+
