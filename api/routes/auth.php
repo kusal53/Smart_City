@@ -334,3 +334,42 @@ function start_login_verification($userId, $email, $remember)
     $_SESSION['pending_login_email'] = $email;
     $_SESSION['pending_login_remember'] = (bool) $remember;
 
+    return ['login_otp_required' => true, 'email' => $email];
+}
+
+function send_verification_code($userId, $email, $sends, $purpose = 'signup')
+{
+    $code = str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+
+    // The email goes first. If the mail server refuses it nothing is written down, so
+    // another code can be asked for straight away rather than waiting out a cooldown
+    // for one that was never delivered.
+    send_verification_email($email, $code, $purpose);
+
+    // Only the hash is stored, the same way passwords are, so the code cannot be read
+    // back out of the database. Storing it also clears the attempt count.
+    query(
+        'INSERT INTO email_verifications (user_id, code_hash, expires_at, sent_at, sends)
+         VALUES (?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE code_hash = VALUES(code_hash), expires_at = VALUES(expires_at),
+                                 sent_at = VALUES(sent_at), sends = VALUES(sends), attempts = 0',
+        [
+            $userId,
+            password_hash($code, PASSWORD_DEFAULT),
+            gmdate('Y-m-d H:i:s', time() + VERIFICATION_CODE_TTL),
+            now(),
+            $sends,
+        ],
+    );
+}
+
+function send_verification_email($email, $code, $purpose = 'signup')
+{
+    $minutes = (int) (VERIFICATION_CODE_TTL / 60);
+    $login = $purpose === 'login';
+    $action = $login ? 'sign in to your ComplainKendra account' : 'confirm your email address and finish setting up your account';
+
+    $text = "Your ComplainKendra verification code is $code.\n\n"
+        . "Enter it to $action within $minutes minutes.\n\n"
+        . ($login ? 'If you did not try to sign in, you can ignore this email.' : 'If you did not create a ComplainKendra account, you can ignore this email.');
+
