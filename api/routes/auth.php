@@ -291,3 +291,46 @@ function pending_verification($userId)
     );
 }
 
+// Codes are counted per ten-minute window and the count starts again once the current
+// code expires, so someone who keeps missing the email is never locked out for good.
+function next_send_count($pending)
+{
+    if (!$pending || strtotime($pending['expires_at']) <= time()) return 1;
+    return (int) $pending['sends'] + 1;
+}
+
+// Puts the browser into the pending step. The account id lives in the session and
+// never in the request, so the code can only ever be spent on the account it was
+// sent for, whatever the browser claims.
+function start_verification($userId, $email)
+{
+    // A code sent moments ago is still on its way, so it is left to arrive rather than
+    // being replaced. This is what stops a repeated sign-in filling somebody's inbox.
+    $pending = pending_verification($userId);
+    if (!$pending || strtotime($pending['sent_at']) + VERIFICATION_RESEND_WAIT <= time()) {
+        send_verification_code($userId, $email, next_send_count($pending));
+    }
+
+    // Only once a code is actually on its way. A send that failed must not leave the
+    // browser parked on a code screen waiting for an email that was never accepted.
+    session_regenerate_id(true);
+    unset($_SESSION['user_id'], $_SESSION['pending_user_id'], $_SESSION['pending_login_user_id'], $_SESSION['pending_login_email'], $_SESSION['pending_login_remember']);
+    $_SESSION['pending_email_user_id'] = $userId;
+    $_SESSION['pending_email'] = $email;
+
+    return ['verification_required' => true, 'email' => $email];
+}
+
+function start_login_verification($userId, $email, $remember)
+{
+    $pending = pending_verification($userId);
+    if (!$pending || strtotime($pending['sent_at']) + VERIFICATION_RESEND_WAIT <= time()) {
+        send_verification_code($userId, $email, next_send_count($pending), 'login');
+    }
+
+    session_regenerate_id(true);
+    unset($_SESSION['user_id'], $_SESSION['pending_user_id'], $_SESSION['pending_email_user_id'], $_SESSION['pending_email']);
+    $_SESSION['pending_login_user_id'] = $userId;
+    $_SESSION['pending_login_email'] = $email;
+    $_SESSION['pending_login_remember'] = (bool) $remember;
+
