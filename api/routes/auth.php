@@ -373,3 +373,45 @@ function send_verification_email($email, $code, $purpose = 'signup')
         . "Enter it to $action within $minutes minutes.\n\n"
         . ($login ? 'If you did not try to sign in, you can ignore this email.' : 'If you did not create a ComplainKendra account, you can ignore this email.');
 
+    $html = '<div style="font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f4f6;padding:32px">'
+        . '<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px">'
+        . '<h1 style="margin:0;color:#7e22ce;font-size:20px">ComplainKendra</h1>'
+        . '<p style="color:#374151;font-size:15px">Use this code to ' . $action . '.</p>'
+        . '<p style="margin:24px 0;text-align:center;font-size:34px;font-weight:700;letter-spacing:10px;color:#111827">' . $code . '</p>'
+        . '<p style="color:#6b7280;font-size:14px">The code expires in ' . $minutes . ' minutes and can only be used once.</p>'
+        . '<p style="color:#6b7280;font-size:14px">' . ($login ? 'If you did not try to sign in, you can ignore this email.' : 'If you did not create a ComplainKendra account, you can ignore this email.') . '</p>'
+        . '</div></div>';
+
+    send_mail($email, $login ? "$code is your ComplainKendra sign-in code" : "$code is your ComplainKendra code", $html, $text);
+}
+
+function consume_verification_code($userId, $code)
+{
+    if (strlen($code) !== 6) fail('Enter the 6-digit code from your email.', 422);
+
+    $pending = pending_verification($userId);
+    if (!$pending) fail('That code is no longer valid. Send a new one.', 410);
+
+    if (strtotime($pending['expires_at']) <= time()) fail('That code has expired. Send a new one.', 410);
+
+    if ((int) $pending['attempts'] >= VERIFICATION_MAX_ATTEMPTS) {
+        fail('Too many incorrect codes were entered. Send a new one.', 429);
+    }
+
+    if (!password_verify($code, $pending['code_hash'])) {
+        query('UPDATE email_verifications SET attempts = attempts + 1 WHERE user_id = ?', [$userId]);
+
+        $left = VERIFICATION_MAX_ATTEMPTS - (int) $pending['attempts'] - 1;
+        if ($left < 1) fail('That code is not correct. Send a new one.', 401);
+
+        fail('That code is not correct. ' . $left . ($left === 1 ? ' try left.' : ' tries left.'), 401);
+    }
+
+    query('DELETE FROM email_verifications WHERE user_id = ?', [$userId]);
+}
+
+function auth_verify_email()
+{
+    $userId = pending_verification_id();
+    consume_verification_code($userId, digits(input('code')));
+
