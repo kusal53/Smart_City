@@ -415,3 +415,44 @@ function auth_verify_email()
     $userId = pending_verification_id();
     consume_verification_code($userId, digits(input('code')));
 
+    query('UPDATE users SET email_verified_at = ? WHERE id = ?', [now(), $userId]);
+    unset($_SESSION['pending_email_user_id'], $_SESSION['pending_email']);
+
+    // Confirming the address is what activates the account, so the new member is
+    // signed in from here rather than being sent back to the sign-in screen.
+    json_response(sign_in($userId, true));
+}
+
+function auth_resend_code()
+{
+    $userId = pending_verification_id();
+    send_new_verification_code($userId, 'signup');
+}
+
+function auth_resend_login_code()
+{
+    $userId = isset($_SESSION['pending_login_user_id']) ? (int) $_SESSION['pending_login_user_id'] : 0;
+    if ($userId === 0) fail('Sign in again to continue.', 401);
+    send_new_verification_code($userId, 'login');
+}
+
+function send_new_verification_code($userId, $purpose)
+{
+    $email = fetch_value('SELECT email FROM users WHERE id = ?', [$userId]);
+    if (!$email) fail('Start again to confirm your email address.', 401);
+
+    $pending = pending_verification($userId);
+
+    if ($pending) {
+        $wait = strtotime($pending['sent_at']) + VERIFICATION_RESEND_WAIT - time();
+        if ($wait > 0) fail("Wait $wait more seconds before asking for another code.", 429);
+
+        if (next_send_count($pending) > VERIFICATION_MAX_SENDS) {
+            fail('Too many codes have been sent. Try again in a few minutes.', 429);
+        }
+    }
+
+    send_verification_code($userId, $email, next_send_count($pending), $purpose);
+
+    json_response(['ok' => true, 'email' => $email, 'retry_after' => VERIFICATION_RESEND_WAIT]);
+}
