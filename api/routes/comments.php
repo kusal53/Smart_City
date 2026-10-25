@@ -1,0 +1,32 @@
+<?php
+
+function shape_comments($rows)
+{
+    return array_map(function ($row) {
+        $row['author_role_label'] = $row['author_role'] === 'authority'
+            ? ($row['organisation'] ?: 'Ward office')
+            : 'Resident';
+        unset($row['organisation']);
+        $row['parent_comment_id'] = $row['parent_comment_id'] === null ? null : (int) $row['parent_comment_id'];
+        $row['upvotes'] = (int) $row['upvotes'];
+        $row['upvoted'] = (bool) $row['upvoted'];
+        $row['created_at'] = iso($row['created_at']);
+        return $row;
+    }, $rows);
+}
+
+function fetch_comments($reportId, $viewerId)
+{
+    $rows = fetch_all(
+        'SELECT c.id, c.report_id, c.parent_comment_id, c.user_id, c.body, c.created_at,
+                CONCAT(u.first_name, " ", u.last_name) AS author_name, u.role AS author_role,
+                u.organisation, u.avatar_url AS author_avatar_url,
+                (SELECT COUNT(*) FROM comment_upvotes v WHERE v.comment_id = c.id) AS upvotes,
+                EXISTS (SELECT 1 FROM comment_upvotes v WHERE v.comment_id = c.id AND v.user_id = :viewer) AS upvoted
+         FROM comments c
+         JOIN users u ON u.id = c.user_id
+         WHERE c.report_id = :report
+         ORDER BY c.created_at',
+        ['report' => $reportId, 'viewer' => $viewerId],
+    );
+
