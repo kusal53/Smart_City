@@ -30,3 +30,23 @@ function fetch_comments($reportId, $viewerId)
         ['report' => $reportId, 'viewer' => $viewerId],
     );
 
+    return shape_comments($rows);
+}
+
+function comments_index($reportId)
+{
+    $userId = require_auth();
+    $report = fetch_one('SELECT id, user_id, ward_id FROM reports WHERE id = ?', [$reportId]);
+    if (!$report) fail('This report is no longer available.', 404);
+    require_report_view_access($report, $userId);
+
+    json_response(['comments' => fetch_comments($reportId, $userId)]);
+}
+
+function comments_store($reportId)
+{
+    $userId = require_auth();
+    $report = fetch_one('SELECT id, user_id, ward_id, ticket_id, title, status FROM reports WHERE id = ?', [$reportId]);
+    if (!$report) fail('This report is no longer available.', 404);
+    require_report_view_access($report, $userId);
+
