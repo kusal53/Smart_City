@@ -50,3 +50,31 @@ function comments_store($reportId)
     if (!$report) fail('This report is no longer available.', 404);
     require_report_view_access($report, $userId);
 
+    $body = required(input('body'), 'Write something before posting.', 1000);
+    $parentId = (int) input('parent_comment_id', 0);
+    $parentAuthorId = 0;
+
+    if ($parentId > 0) {
+        $parent = fetch_one('SELECT id, user_id FROM comments WHERE id = ? AND report_id = ?', [$parentId, $reportId]);
+        if (!$parent) fail('The comment you replied to is no longer there.', 404);
+        $parentAuthorId = (int) $parent['user_id'];
+    }
+
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        query(
+            'INSERT INTO comments (report_id, parent_comment_id, user_id, body) VALUES (?, ?, ?, ?)',
+            [$reportId, $parentId > 0 ? $parentId : null, $userId, $body],
+        );
+
+        query('UPDATE reports SET updated_at = ? WHERE id = ?', [now(), $reportId]);
+        notify_comment($report, $userId, $parentAuthorId);
+
+        $pdo->commit();
+    } catch (Throwable $error) {
+        $pdo->rollBack();
+        throw $error;
+    }
+
