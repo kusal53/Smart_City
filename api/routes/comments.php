@@ -78,3 +78,29 @@ function comments_store($reportId)
         throw $error;
     }
 
+    email_comment($report, $userId, $parentAuthorId, $body);
+
+    json_response(['comments' => fetch_comments($reportId, $userId)], 201);
+}
+
+function comments_upvote($id)
+{
+    $userId = require_auth();
+    $comment = fetch_one(
+        'SELECT c.id, c.report_id, r.user_id, r.ward_id
+         FROM comments c JOIN reports r ON r.id = c.report_id WHERE c.id = ?',
+        [$id],
+    );
+    if (!$comment) fail('That comment is no longer there.', 404);
+    require_report_view_access($comment, $userId);
+
+    $voted = fetch_value('SELECT 1 FROM comment_upvotes WHERE comment_id = ? AND user_id = ?', [$id, $userId]);
+
+    if ($voted) {
+        query('DELETE FROM comment_upvotes WHERE comment_id = ? AND user_id = ?', [$id, $userId]);
+    } else {
+        query('INSERT INTO comment_upvotes (comment_id, user_id) VALUES (?, ?)', [$id, $userId]);
+    }
+
+    json_response(['comments' => fetch_comments((int) $comment['report_id'], $userId)]);
+}
