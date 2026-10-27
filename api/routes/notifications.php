@@ -40,3 +40,50 @@ function notify_many($userIds, $type, $reportId, $title, $body, $actorId = null)
 
 /* ---------------- who cares about a report ---------------- */
 
+// Everyone with a stake in a report: the person who filed it, anyone who
+// commented on it and anyone who upvoted it. UNION removes the duplicates, so
+// somebody who did all three is still one recipient.
+function report_followers($reportId, $exceptId = 0)
+{
+    $rows = fetch_all(
+        'SELECT followers.user_id FROM (
+             SELECT user_id FROM reports WHERE id = :report_owner
+             UNION SELECT user_id FROM comments WHERE report_id = :report_comments
+             UNION SELECT user_id FROM report_upvotes WHERE report_id = :report_votes
+         ) AS followers
+         JOIN users u ON u.id = followers.user_id
+         JOIN reports r ON r.id = :report_scope
+         WHERE followers.user_id <> :except
+           AND (followers.user_id = r.user_id OR u.ward_id = r.ward_id)',
+        ['report_owner' => $reportId, 'report_comments' => $reportId, 'report_votes' => $reportId, 'report_scope' => $reportId, 'except' => $exceptId],
+    );
+
+    return array_map('intval', array_column($rows, 'user_id'));
+}
+
+// The officers responsible for a ward. They are the ones who have to act on a
+// new report, so they are told the moment one arrives.
+function ward_officers($wardId, $exceptId = 0)
+{
+    $rows = fetch_all(
+        "SELECT id FROM users WHERE role = 'authority' AND ward_id = ? AND id <> ?",
+        [$wardId, $exceptId],
+    );
+
+    return array_map('intval', array_column($rows, 'id'));
+}
+
+/* ---------------- the events ---------------- */
+
+// A new report. The person who filed it gets a receipt with its ticket number,
+// and the ward officers get the alert that there is something to pick up.
+function notify_report_created($report, $wardName, $authorId)
+{
+    notify(
+        $authorId,
+        'report',
+        $report['id'],
+        "{$report['ticket_id']} submitted",
+        "Your report has been sent to $wardName. You will be told as soon as it is picked up.",
+    );
+
