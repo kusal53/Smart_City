@@ -135,3 +135,49 @@ function notify_comment($report, $actorId, $parentAuthorId = 0)
         || (int) fetch_value('SELECT ward_id FROM users WHERE id = ?', [$parentAuthorId]) === (int) $report['ward_id']
     );
 
+    if ($parentCanView) {
+        notify(
+            $parentAuthorId,
+            'comment',
+            $report['id'],
+            "$actorName replied to you",
+            "On $ticket: {$report['title']}",
+            $actorId,
+        );
+    }
+
+    // Not sent twice when the person replied to is also the one who filed it.
+    if (!$parentCanView || (int) $report['user_id'] !== (int) $parentAuthorId) {
+        notify(
+            (int) $report['user_id'],
+            'comment',
+            $report['id'],
+            "New comment on $ticket",
+            "$actorName commented on your report.",
+            $actorId,
+        );
+    }
+}
+
+/* ---------------- the email channel ---------------- */
+
+// Email is sent after the database transaction commits. SMTP trouble is logged
+// for the report creator and cannot roll back a report, comment, or officer action.
+// Issue-event mail always resolves its destination from reports.user_id. Ward
+// officers and other participants continue to receive their in-app alerts only.
+function report_creator_email_recipient($reportId)
+{
+    return fetch_one(
+        'SELECT u.id, u.email, u.first_name, r.category, r.description, r.location
+         FROM reports r
+         JOIN users u ON u.id = r.user_id
+         JOIN user_settings s ON s.user_id = u.id
+         WHERE r.id = ? AND s.email_updates = 1 AND u.email_verified_at IS NOT NULL',
+        [$reportId],
+    );
+}
+
+function email_report_created($report, $wardName, $authorId)
+{
+    if (!mailer_configured()) return;
+
