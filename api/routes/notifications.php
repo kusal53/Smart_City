@@ -87,3 +87,51 @@ function notify_report_created($report, $wardName, $authorId)
         "Your report has been sent to $wardName. You will be told as soon as it is picked up.",
     );
 
+    notify_many(
+        ward_officers($report['ward_id'], $authorId),
+        'report',
+        $report['id'],
+        "New report in $wardName",
+        "{$report['ticket_id']}: {$report['title']}",
+        $authorId,
+    );
+}
+
+// A status change. This is the update people actually wait for, so it goes to
+// the person who filed the report and to everyone following it.
+function notify_status_changed($report, $status, $actorId, $summary = '')
+{
+    [$title, $body] = status_notification_content($report, $status, $summary);
+    notify_many(report_followers($report['id'], $actorId), 'status', $report['id'], $title, $body, $actorId);
+}
+
+function status_notification_content($report, $status, $summary = '')
+{
+    $ticket = $report['ticket_id'];
+
+    if ($status === 'resolved') {
+        $title = "$ticket resolved";
+        $body = $summary !== '' ? $summary : 'This report has been marked resolved.';
+    } elseif ($status === 'in_progress') {
+        $title = "$ticket is in progress";
+        $body = "{$report['title']} has been picked up and is being worked on.";
+    } else {
+        $title = "$ticket reopened";
+        $body = "{$report['title']} has been put back on the pending list.";
+    }
+
+    return [$title, $body];
+}
+
+// A comment, and a reply to a comment. The author of the report hears about any
+// comment on it; the author of a comment hears about replies to theirs.
+function notify_comment($report, $actorId, $parentAuthorId = 0)
+{
+    $actorName = fetch_value('SELECT CONCAT(first_name, " ", last_name) FROM users WHERE id = ?', [$actorId]);
+    $ticket = $report['ticket_id'];
+
+    $parentCanView = $parentAuthorId > 0 && (
+        (int) $report['user_id'] === (int) $parentAuthorId
+        || (int) fetch_value('SELECT ward_id FROM users WHERE id = ?', [$parentAuthorId]) === (int) $report['ward_id']
+    );
+
