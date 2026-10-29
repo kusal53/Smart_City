@@ -224,3 +224,59 @@ function email_notification_to($report, $title, $body, $status = null)
         return;
     }
 
+    $status = $status ?: ($report['status'] ?? 'pending');
+    $emailReport = array_merge($report, array_intersect_key($person, array_flip(['category', 'description', 'location'])));
+    $statusLabel = ['pending' => 'Pending', 'in_progress' => 'In progress', 'resolved' => 'Resolved'][$status] ?? $status;
+    $details = [
+        'Ticket: ' . $emailReport['ticket_id'],
+        'Issue: ' . $emailReport['title'],
+        'Status: ' . $statusLabel,
+    ];
+    foreach (['category' => 'Category', 'location' => 'Location', 'description' => 'Description'] as $field => $label) {
+        if (!empty($emailReport[$field])) $details[] = "$label: " . $emailReport[$field];
+    }
+    $text = $title . "\n\n" . implode("\n", $details) . "\n\n$body\n\n"
+        . rtrim(config('APP_URL', 'http://localhost:5173'), '/') . '/comment/' . (int) $report['id'];
+
+    try {
+        send_mail($person['email'], $title, notification_email_html($person, $emailReport, $status, $title, $body), $text);
+    } catch (Throwable $error) {
+        error_log('Notification email to ' . $person['email'] . ' failed: ' . $error->getMessage());
+    }
+}
+
+// Status email goes only to the report creator. A mail server that is down or
+// misconfigured must never undo a status change an officer just made.
+function email_status_change($report, $status, $title, $body)
+{
+    if (!mailer_configured()) return;
+
+    email_notification_to($report, $title, $body, $status);
+}
+
+function notification_email_html($person, $report, $status, $title, $body)
+{
+    $colours = ['pending' => '#d97706', 'in_progress' => '#2563eb', 'resolved' => '#059669'];
+    $labels = ['pending' => 'Pending', 'in_progress' => 'In Progress', 'resolved' => 'Resolved'];
+
+    return '<div style="font-family:system-ui,Segoe UI,Arial,sans-serif;background:#f3f4f6;padding:32px">'
+        . '<div style="max-width:480px;margin:0 auto;background:#ffffff;border-radius:16px;padding:32px">'
+        . '<h1 style="margin:0 0 16px;color:#7e22ce;font-size:20px">ComplainKendra</h1>'
+        . '<p style="color:#374151;font-size:15px;margin:0 0 8px">Hello ' . htmlspecialchars($person['first_name'], ENT_QUOTES) . ',</p>'
+        . '<p style="color:#374151;font-size:15px;margin:0 0 20px">' . htmlspecialchars($title, ENT_QUOTES) . '</p>'
+        . '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:16px;margin-bottom:20px">'
+        . '<p style="margin:0 0 6px;font-size:13px;color:#6b7280">' . htmlspecialchars($report['ticket_id'], ENT_QUOTES) . '</p>'
+        . '<p style="margin:0 0 10px;font-size:15px;font-weight:600;color:#111827">' . htmlspecialchars($report['title'], ENT_QUOTES) . '</p>'
+        . (!empty($report['category']) ? '<p style="margin:0 0 8px;font-size:13px;color:#4b5563">Category: ' . htmlspecialchars($report['category'], ENT_QUOTES) . '</p>' : '')
+        . (!empty($report['location']) ? '<p style="margin:0 0 8px;font-size:13px;color:#4b5563">Location: ' . htmlspecialchars($report['location'], ENT_QUOTES) . '</p>' : '')
+        . (!empty($report['description']) ? '<p style="margin:0 0 10px;font-size:13px;color:#4b5563">' . htmlspecialchars($report['description'], ENT_QUOTES) . '</p>' : '')
+        . '<span style="display:inline-block;padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;color:#ffffff;background:'
+        . ($colours[$status] ?? '#6b7280') . '">' . ($labels[$status] ?? $status) . '</span>'
+        . '</div>'
+        . '<p style="color:#374151;font-size:14px;margin:0 0 20px">' . htmlspecialchars($body, ENT_QUOTES) . '</p>'
+        . '<a href="' . htmlspecialchars(rtrim(config('APP_URL', 'http://localhost:5173'), '/'), ENT_QUOTES) . '/comment/' . (int) $report['id'] . '"'
+        . ' style="display:inline-block;background:#7e22ce;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-size:14px;font-weight:600">View the report</a>'
+        . '<p style="color:#9ca3af;font-size:12px;margin:24px 0 0">You are getting this because email updates are on for your account. Turn them off in Settings.</p>'
+        . '</div></div>';
+}
+
