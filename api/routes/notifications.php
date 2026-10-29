@@ -181,3 +181,46 @@ function email_report_created($report, $wardName, $authorId)
 {
     if (!mailer_configured()) return;
 
+    $author = report_creator_email_recipient($report['id']);
+    if (!$author || (int) $author['id'] !== (int) $authorId) return;
+
+    email_notification_to(
+        $report,
+        "Issue created: {$report['ticket_id']}",
+        "Your issue was created and sent to $wardName. We will email you when its status or discussion changes.",
+    );
+}
+
+function email_comment($report, $actorId, $parentAuthorId = 0, $commentBody = '')
+{
+    // The creator already knows about a comment they posted themselves.
+    if ((int) $report['user_id'] === (int) $actorId || !mailer_configured()) return;
+
+    $creator = report_creator_email_recipient($report['id']);
+    if (!$creator) return;
+
+    $actorName = fetch_value('SELECT CONCAT(first_name, " ", last_name) FROM users WHERE id = ?', [$actorId]);
+    $isReplyToCreator = (int) $creator['id'] === (int) $parentAuthorId;
+    $title = $isReplyToCreator
+        ? "$actorName replied to your comment on {$report['ticket_id']}"
+        : "New comment on {$report['ticket_id']}";
+    $body = $isReplyToCreator
+        ? "$actorName replied to your comment: $commentBody"
+        : "$actorName commented on your report: $commentBody";
+
+    email_notification_to($report, $title, $body);
+}
+
+function email_notification_to($report, $title, $body, $status = null)
+{
+    if (!mailer_configured()) return;
+
+    // Resolve the recipient at the final send boundary from the report owner.
+    // This prevents a stale or unrelated caller-supplied address from ever
+    // becoming the SMTP envelope recipient.
+    $person = report_creator_email_recipient($report['id']);
+    if (!$person || (int) $person['id'] !== (int) ($report['user_id'] ?? 0)) {
+        error_log('Skipped issue notification email because its verified report creator could not be resolved.');
+        return;
+    }
+
