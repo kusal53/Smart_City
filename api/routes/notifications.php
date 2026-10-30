@@ -315,3 +315,47 @@ function unread_count($userId)
     return (int) fetch_value('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0', [$userId]);
 }
 
+function notifications_payload($userId)
+{
+    return ['notifications' => fetch_notifications($userId), 'unread' => unread_count($userId)];
+}
+
+function notifications_index()
+{
+    json_response(notifications_payload(require_auth()));
+}
+
+// Lightweight badge endpoint retained for clients that only need the count.
+function notifications_unread()
+{
+    json_response(['unread' => unread_count(require_auth())]);
+}
+
+// Clients poll this small delta endpoint to pick up new alerts and keep their
+// unread badges in sync. The first request establishes a cursor without replaying
+// old notifications as fresh desktop alerts.
+function notifications_updates()
+{
+    $userId = require_auth();
+    $after = param('after');
+
+    if ($after !== '' && !ctype_digit($after)) {
+        fail('The notification cursor is not valid.', 422);
+    }
+
+    if ($after === '') {
+        $notifications = [];
+        $cursor = (int) fetch_value('SELECT COALESCE(MAX(id), 0) FROM notifications WHERE user_id = ?', [$userId]);
+    } else {
+        $rows = fetch_all(
+            'SELECT n.id, n.type, n.report_id, n.title, n.body, n.is_read, n.created_at,
+                    r.ticket_id, r.status AS report_status,
+                    CONCAT(a.first_name, " ", a.last_name) AS actor_name, a.avatar_url AS actor_avatar_url
+             FROM notifications n
+             LEFT JOIN reports r ON r.id = n.report_id
+             LEFT JOIN users a ON a.id = n.actor_id
+             WHERE n.user_id = ? AND n.id > ?
+             ORDER BY n.id ASC LIMIT 100',
+            [$userId, (int) $after],
+        );
+
