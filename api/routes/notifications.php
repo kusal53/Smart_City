@@ -280,3 +280,38 @@ function notification_email_html($person, $report, $status, $title, $body)
         . '</div></div>';
 }
 
+/* ---------------- reading ---------------- */
+
+function fetch_notifications($userId)
+{
+    $rows = fetch_all(
+        'SELECT n.id, n.type, n.report_id, n.title, n.body, n.is_read, n.created_at,
+                r.ticket_id, r.status AS report_status,
+                CONCAT(a.first_name, " ", a.last_name) AS actor_name, a.avatar_url AS actor_avatar_url
+         FROM notifications n
+         LEFT JOIN reports r ON r.id = n.report_id
+         LEFT JOIN users a ON a.id = n.actor_id
+         WHERE n.user_id = ?
+         ORDER BY n.created_at DESC, n.id DESC
+         LIMIT 200',
+        [$userId],
+    );
+
+    return array_map('shape_notification', $rows);
+}
+
+function shape_notification($row)
+{
+    $row['id'] = (int) $row['id'];
+    $row['report_id'] = $row['report_id'] === null ? null : (int) $row['report_id'];
+    $row['read'] = (bool) $row['is_read'];
+    unset($row['is_read']);
+    $row['created_at'] = iso($row['created_at']);
+    return $row;
+}
+
+function unread_count($userId)
+{
+    return (int) fetch_value('SELECT COUNT(*) FROM notifications WHERE user_id = ? AND is_read = 0', [$userId]);
+}
+
