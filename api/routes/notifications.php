@@ -359,3 +359,51 @@ function notifications_updates()
             [$userId, (int) $after],
         );
 
+        $notifications = array_map('shape_notification', $rows);
+        $cursor = $notifications
+            ? (int) end($notifications)['id']
+            : (int) $after;
+    }
+
+    json_response([
+        'notifications' => $notifications,
+        'unread' => unread_count($userId),
+        'cursor' => $cursor,
+    ]);
+}
+
+function notifications_read()
+{
+    $userId = require_auth();
+    query('UPDATE notifications SET is_read = 1 WHERE user_id = ? AND is_read = 0', [$userId]);
+
+    json_response(notifications_payload($userId));
+}
+
+// Marking one read, which is what opening a notification does.
+function notifications_read_one($id)
+{
+    $userId = require_auth();
+    query('UPDATE notifications SET is_read = 1 WHERE id = ? AND user_id = ?', [$id, $userId]);
+
+    json_response(['unread' => unread_count($userId)]);
+}
+
+function notifications_destroy($id)
+{
+    $userId = require_auth();
+
+    // Scoped to the signed-in account, so an id belonging to somebody else
+    // simply matches nothing.
+    query('DELETE FROM notifications WHERE id = ? AND user_id = ?', [$id, $userId]);
+
+    json_response(notifications_payload($userId));
+}
+
+function notifications_clear()
+{
+    $userId = require_auth();
+    query('DELETE FROM notifications WHERE user_id = ?', [$userId]);
+
+    json_response(['notifications' => [], 'unread' => 0]);
+}
