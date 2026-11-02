@@ -30,3 +30,37 @@ function shape_reports($rows)
         $photos[$photo['report_id']][] = $photo['url'];
     }
 
+    return array_map(function ($row) use ($photos) {
+        $row['upvotes'] = (int) $row['upvotes'];
+        $row['upvoted'] = (bool) $row['upvoted'];
+        $row['comment_count'] = (int) $row['comment_count'];
+        $row['resolved_at'] = iso($row['resolved_at']);
+        $row['created_at'] = iso($row['created_at']);
+        $row['updated_at'] = iso($row['updated_at']);
+        $row['photos'] = $photos[$row['id']] ?? [];
+        return $row;
+    }, $rows);
+}
+
+function find_report($id, $viewerId)
+{
+    $rows = fetch_all(report_select() . ' WHERE r.id = :id', ['id' => $id, 'viewer_vote' => $viewerId]);
+    $reports = shape_reports($rows);
+    return $reports ? $reports[0] : null;
+}
+
+// Reports are shared inside a ward. A reporter keeps access to their own report
+// if they later change wards; everyone else must still belong to its ward.
+function require_report_view_access($report, $viewerId = null)
+{
+    $viewerId = $viewerId ?? require_auth();
+    if ((int) $report['user_id'] === (int) $viewerId) return $viewerId;
+
+    $viewerWard = fetch_value('SELECT ward_id FROM users WHERE id = ?', [$viewerId]);
+    if ((int) $viewerWard !== (int) $report['ward_id']) {
+        fail('This report is no longer available.', 404);
+    }
+
+    return $viewerId;
+}
+
