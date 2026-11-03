@@ -101,3 +101,32 @@ function reports_index()
     $total = (int) fetch_value('SELECT COUNT(*) FROM reports r WHERE ' . $whereSql, $filterParams);
     $params = array_merge($filterParams, ['viewer_vote' => $userId]);
 
+    $sql = report_select() . " WHERE $whereSql ORDER BY r.created_at DESC, r.id DESC LIMIT $limit OFFSET $offset";
+
+    json_response([
+        'reports' => shape_reports(fetch_all($sql, $params)),
+        'total' => $total,
+        'limit' => $limit,
+        'offset' => $offset,
+    ]);
+}
+
+function reports_stats()
+{
+    $userId = require_auth();
+
+    $mine = fetch_one(
+        "SELECT
+            SUM(status = 'pending') AS pending,
+            SUM(status = 'in_progress') AS in_progress,
+            SUM(status = 'resolved') AS resolved,
+            COUNT(*) AS total
+         FROM reports WHERE user_id = ?",
+        [$userId],
+    );
+
+    $ward = fetch_value(
+        'SELECT COUNT(*) FROM reports WHERE ward_id = (SELECT ward_id FROM users WHERE id = ?)',
+        [$userId],
+    );
+
