@@ -64,3 +64,40 @@ function require_report_view_access($report, $viewerId = null)
     return $viewerId;
 }
 
+function reports_index()
+{
+    $userId = require_auth();
+    $scope = param('scope', 'ward');
+    $filterParams = ['viewer_scope' => $userId];
+    $where = [];
+
+    if ($scope === 'mine') {
+        $where[] = 'r.user_id = :viewer_scope';
+    } else {
+        $where[] = 'r.ward_id = (SELECT ward_id FROM users WHERE id = :viewer_scope)';
+    }
+
+    $status = param('status');
+    if ($status !== '' && $status !== 'all') {
+        $where[] = 'r.status = :status';
+        $filterParams['status'] = one_of($status, REPORT_STATUSES, 'That status filter is not valid.');
+    }
+
+    $category = param('category');
+    if ($category !== '' && $category !== 'all') {
+        $where[] = 'r.category = :category';
+        $filterParams['category'] = one_of($category, REPORT_CATEGORIES, 'That category filter is not valid.');
+    }
+
+    $term = param('q');
+    if ($term !== '') {
+        $where[] = 'CONCAT_WS(" ", r.title, r.location, r.ticket_id, r.category) LIKE :term';
+        $filterParams['term'] = '%' . str_replace(['%', '_'], ['\%', '\_'], mb_substr($term, 0, 80)) . '%';
+    }
+
+    $limit = min(100, max(1, (int) param('limit', 100)));
+    $offset = min(1000000, max(0, (int) param('offset', 0)));
+    $whereSql = implode(' AND ', $where);
+    $total = (int) fetch_value('SELECT COUNT(*) FROM reports r WHERE ' . $whereSql, $filterParams);
+    $params = array_merge($filterParams, ['viewer_vote' => $userId]);
+
