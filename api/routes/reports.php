@@ -164,3 +164,39 @@ function reports_authority_stats()
     ]);
 }
 
+function reports_show($id)
+{
+    $userId = require_auth();
+    $report = find_report($id, $userId);
+    if (!$report) fail('This report is no longer available.', 404);
+    require_report_view_access($report, $userId);
+
+    json_response(['report' => $report]);
+}
+
+function reports_history($id)
+{
+    $userId = require_auth();
+    $report = fetch_one('SELECT id, user_id, ward_id FROM reports WHERE id = ?', [$id]);
+    if (!$report) fail('This report is no longer available.', 404);
+    require_report_view_access($report, $userId);
+
+    $history = fetch_all(
+        'SELECT h.id, h.from_status, h.to_status, h.resolution_summary, h.created_at,
+                COALESCE(NULLIF(CONCAT_WS(" ", u.first_name, u.last_name), ""), "Account") AS actor_name,
+                u.role AS actor_role
+         FROM report_status_history h
+         LEFT JOIN users u ON u.id = h.actor_user_id
+         WHERE h.report_id = ?
+         ORDER BY h.created_at DESC, h.id DESC',
+        [$id],
+    );
+
+    foreach ($history as &$event) {
+        $event['created_at'] = iso($event['created_at']);
+    }
+    unset($event);
+
+    json_response(['history' => $history]);
+}
+
