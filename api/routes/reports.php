@@ -130,3 +130,37 @@ function reports_stats()
         [$userId],
     );
 
+    json_response([
+        'pending' => (int) $mine['pending'],
+        'in_progress' => (int) $mine['in_progress'],
+        'resolved' => (int) $mine['resolved'],
+        'total' => (int) $mine['total'],
+        'ward' => (int) $ward,
+    ]);
+}
+
+function reports_authority_stats()
+{
+    $userId = require_auth();
+    $user = fetch_one('SELECT role, ward_id FROM users WHERE id = ?', [$userId]);
+    if ($user['role'] !== 'authority') fail('Only ward officers can view this workspace.', 403);
+
+    $counts = fetch_one(
+        "SELECT SUM(status = 'pending') AS pending,
+                SUM(status = 'in_progress') AS in_progress,
+                SUM(status = 'resolved') AS resolved,
+                COUNT(*) AS total,
+                SUM(created_at >= DATE_SUB(UTC_TIMESTAMP(), INTERVAL 24 HOUR)) AS new_last_24_hours
+         FROM reports WHERE ward_id = ?",
+        [$user['ward_id']],
+    );
+
+    json_response([
+        'pending' => (int) $counts['pending'],
+        'in_progress' => (int) $counts['in_progress'],
+        'resolved' => (int) $counts['resolved'],
+        'total' => (int) $counts['total'],
+        'new_last_24_hours' => (int) $counts['new_last_24_hours'],
+    ]);
+}
+
