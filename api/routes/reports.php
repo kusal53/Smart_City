@@ -200,3 +200,37 @@ function reports_history($id)
     json_response(['history' => $history]);
 }
 
+function next_ticket_id()
+{
+    $highest = fetch_value(
+        "SELECT COALESCE(MAX(CAST(SUBSTRING(ticket_id, 4) AS UNSIGNED)), 1000) FROM reports FOR UPDATE",
+    );
+
+    return 'CK-' . ((int) $highest + 1);
+}
+
+function reports_store()
+{
+    $userId = require_auth();
+    $user = fetch_one('SELECT ward_id FROM users WHERE id = ?', [$userId]);
+    $ward = fetch_one('SELECT id, name, center_lat, center_lng FROM wards WHERE id = ?', [$user['ward_id']]);
+    if (!$ward) fail('Your account is not attached to a ward.', 422);
+
+    $category = one_of(input('category'), REPORT_CATEGORIES, 'Choose what you are reporting.');
+    $title = required(input('title'), 'Give your report a short title.', 80);
+    if (mb_strlen($title) < 6) fail('The title is too short to be useful to an officer.', 422);
+    $description = required(input('description'), 'Describe the issue so officers can act on it.', 500);
+    $location = required(input('location'), 'Add the location of the issue.', 200);
+
+    $photos = input_list('photos');
+    if (count($photos) > MAX_PHOTOS) fail('You can attach up to four photos.', 422);
+    $stored = array_map(fn($photo) => store_image($photo), $photos);
+
+    // There is no map in this version. The typed address is what officers work
+    // from; the ward centre only fills the coordinate columns the table needs.
+    $latitude = $ward['center_lat'];
+    $longitude = $ward['center_lng'];
+
+    $pdo = db();
+    $pdo->beginTransaction();
+
