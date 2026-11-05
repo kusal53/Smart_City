@@ -234,3 +234,37 @@ function reports_store()
     $pdo = db();
     $pdo->beginTransaction();
 
+    try {
+        $ticketId = next_ticket_id();
+
+        query(
+            'INSERT INTO reports (ticket_id, user_id, ward_id, category, title, description, location, latitude, longitude)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$ticketId, $userId, $ward['id'], $category, $title, $description, $location, $latitude, $longitude],
+        );
+
+        $reportId = (int) $pdo->lastInsertId();
+
+        query(
+            'INSERT INTO report_status_history (report_id, from_status, to_status, actor_user_id)
+             VALUES (?, NULL, ?, ?)',
+            [$reportId, 'pending', $userId],
+        );
+
+        foreach ($stored as $position => $url) {
+            query('INSERT INTO report_photos (report_id, url, position) VALUES (?, ?, ?)', [$reportId, $url, $position]);
+        }
+
+        notify_report_created(
+            ['id' => $reportId, 'ticket_id' => $ticketId, 'ward_id' => $ward['id'], 'title' => $title],
+            $ward['name'],
+            $userId,
+        );
+
+        $pdo->commit();
+    } catch (Throwable $error) {
+        $pdo->rollBack();
+        foreach ($stored as $url) delete_upload($url);
+        throw $error;
+    }
+
