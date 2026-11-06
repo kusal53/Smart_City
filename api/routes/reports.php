@@ -304,3 +304,35 @@ function reports_destroy($id)
         );
         if (!$report) fail('This report is no longer available.', 404);
 
+        $userId = current_user_id();
+        $officer = fetch_one('SELECT role, ward_id FROM users WHERE id = ?', [$userId]);
+        if (!$officer || $officer['role'] !== 'authority') {
+            fail('Only a ward officer can delete a report.', 403);
+        }
+        if ((int) $officer['ward_id'] !== (int) $report['ward_id']) {
+            fail('This report belongs to another ward.', 403);
+        }
+
+        $photos = array_column(
+            fetch_all('SELECT url FROM report_photos WHERE report_id = ?', [$id]),
+            'url',
+        );
+        query('DELETE FROM reports WHERE id = ?', [$id]);
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+
+    foreach ($photos as $photo) delete_upload($photo);
+
+    json_response(['deleted' => true, 'id' => (int) $id, 'ticket_id' => $report['ticket_id']]);
+}
+
+function reports_upvote($id)
+{
+    $userId = require_auth();
+    $report = fetch_one('SELECT id, user_id, ward_id FROM reports WHERE id = ?', [$id]);
+    if (!$report) fail('This report is no longer available.', 404);
+    require_report_view_access($report, $userId);
+
