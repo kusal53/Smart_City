@@ -268,3 +268,39 @@ function reports_store()
         throw $error;
     }
 
+    email_report_created(
+        [
+            'id' => $reportId,
+            'ticket_id' => $ticketId,
+            'ward_id' => $ward['id'],
+            'user_id' => $userId,
+            'category' => $category,
+            'title' => $title,
+            'description' => $description,
+            'location' => $location,
+            'status' => 'pending',
+        ],
+        $ward['name'],
+        $userId,
+    );
+
+    json_response(['report' => find_report($reportId, $userId)], 201);
+}
+
+// Ward officers can remove reports that do not belong in their queue. Related
+// comments, votes, notifications, photos and status history are removed by the
+// database foreign keys; the corresponding uploaded image files are cleaned up
+// after the report deletion commits.
+function reports_destroy($id)
+{
+    require_auth();
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        $report = fetch_one(
+            'SELECT id, ticket_id, title, ward_id FROM reports WHERE id = ? FOR UPDATE',
+            [$id],
+        );
+        if (!$report) fail('This report is no longer available.', 404);
+
