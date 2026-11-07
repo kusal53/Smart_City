@@ -336,3 +336,35 @@ function reports_upvote($id)
     if (!$report) fail('This report is no longer available.', 404);
     require_report_view_access($report, $userId);
 
+    $voted = fetch_value('SELECT 1 FROM report_upvotes WHERE report_id = ? AND user_id = ?', [$id, $userId]);
+
+    if ($voted) {
+        query('DELETE FROM report_upvotes WHERE report_id = ? AND user_id = ?', [$id, $userId]);
+    } else {
+        query('INSERT INTO report_upvotes (report_id, user_id) VALUES (?, ?)', [$id, $userId]);
+    }
+
+    json_response([
+        'upvoted' => !$voted,
+        'upvotes' => (int) fetch_value('SELECT COUNT(*) FROM report_upvotes WHERE report_id = ?', [$id]),
+    ]);
+}
+
+// Only a ward officer moves a report along, and only inside their own ward. A
+// resident who edits the request by hand still lands on these two checks.
+function require_ward_officer($report)
+{
+    $userId = require_auth();
+    $user = fetch_one('SELECT role, ward_id, organisation FROM users WHERE id = ?', [$userId]);
+
+    if ($user['role'] !== 'authority') {
+        fail('Only a ward officer can change the status of a report.', 403);
+    }
+
+    if ((int) $user['ward_id'] !== (int) $report['ward_id']) {
+        fail('This report belongs to another ward.', 403);
+    }
+
+    return [$userId, $user];
+}
+
