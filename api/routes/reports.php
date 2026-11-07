@@ -368,3 +368,30 @@ function require_ward_officer($report)
     return [$userId, $user];
 }
 
+function reports_update_status($id)
+{
+    require_auth();
+    $pdo = db();
+    $pdo->beginTransaction();
+
+    try {
+        // Lock the report so two officers cannot silently overwrite each other's
+        // status decision or create a misleading event order.
+        $report = fetch_one('SELECT id, ticket_id, title, ward_id, user_id, status FROM reports WHERE id = ? FOR UPDATE', [$id]);
+        if (!$report) fail('This report is no longer available.', 404);
+
+        [$officerId, $officer] = require_ward_officer($report);
+        $status = one_of(input('status'), REPORT_STATUSES, 'Choose a status to move this report to.');
+        $summary = trim((string) input('resolution_summary'));
+
+        if ($status === $report['status']) {
+            fail('This report is already ' . strtolower(statuses_label($status)) . '.', 422);
+        }
+
+        // Marking something resolved without saying what was done leaves the person
+        // who reported it none the wiser, so the note is required.
+        if ($status === 'resolved') {
+            if ($summary === '') fail('Say what was done to resolve this report.', 422);
+            if (mb_strlen($summary) > 200) fail('Keep the resolution note under 200 characters.', 422);
+        }
+
