@@ -395,3 +395,43 @@ function reports_update_status($id)
             if (mb_strlen($summary) > 200) fail('Keep the resolution note under 200 characters.', 422);
         }
 
+        if ($status === 'resolved') {
+            query(
+                'UPDATE reports SET status = ?, resolution_summary = ?, resolved_by = ?, resolved_at = ?, updated_at = ?
+                 WHERE id = ?',
+                [$status, $summary, $officer['organisation'] ?: 'Ward office', now(), now(), $id],
+            );
+        } else {
+            // Moving off resolved clears the resolution, otherwise a reopened
+            // report would still be showing how it was closed.
+            query(
+                'UPDATE reports SET status = ?, resolution_summary = NULL, resolved_by = NULL, resolved_at = NULL, updated_at = ?
+                 WHERE id = ?',
+                [$status, now(), $id],
+            );
+        }
+
+        query(
+            'INSERT INTO report_status_history (report_id, from_status, to_status, resolution_summary, actor_user_id)
+             VALUES (?, ?, ?, ?, ?)',
+            [$id, $report['status'], $status, $summary !== '' ? $summary : null, $officerId],
+        );
+
+        notify_status_changed($report, $status, $officerId, $summary);
+
+        $pdo->commit();
+    } catch (Throwable $error) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        throw $error;
+    }
+
+    [$notificationTitle, $notificationBody] = status_notification_content($report, $status, $summary);
+    email_status_change($report, $status, $notificationTitle, $notificationBody);
+
+    json_response(['report' => find_report($id, $officerId)]);
+}
+
+function statuses_label($status)
+{
+    return ['pending' => 'Pending', 'in_progress' => 'In Progress', 'resolved' => 'Resolved'][$status] ?? $status;
+}
