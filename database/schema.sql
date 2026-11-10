@@ -13,3 +13,13 @@ DROP TABLE IF EXISTS user_settings;
 DROP TABLE IF EXISTS users;
 DROP TABLE IF EXISTS wards;
 
+CREATE TABLE wards (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  name VARCHAR(40) NOT NULL,
+  city VARCHAR(80) NOT NULL DEFAULT 'Kathmandu',
+  center_lat DECIMAL(10, 7) NOT NULL,
+  center_lng DECIMAL(10, 7) NOT NULL,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_wards_name (name)
+) ENGINE = InnoDB;
+
