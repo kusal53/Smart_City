@@ -23,3 +23,28 @@ CREATE TABLE wards (
   UNIQUE KEY uq_wards_name (name)
 ) ENGINE = InnoDB;
 
+CREATE TABLE users (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  first_name VARCHAR(60) NOT NULL,
+  last_name VARCHAR(60) NOT NULL,
+  email VARCHAR(160) NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  mobile VARCHAR(30) NOT NULL,
+  role ENUM('resident', 'authority') NOT NULL DEFAULT 'resident',
+  organisation VARCHAR(120) NULL,
+  bio VARCHAR(200) NOT NULL DEFAULT '',
+  area VARCHAR(100) NOT NULL DEFAULT '',
+  city VARCHAR(80) NOT NULL DEFAULT 'Kathmandu',
+  ward_id INT UNSIGNED NOT NULL,
+  avatar_url VARCHAR(255) NULL,
+  two_factor_pin_hash VARCHAR(255) NULL,
+  email_verified_at DATETIME NULL,
+  password_changed_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_users_email (email),
+  KEY idx_users_ward (ward_id),
+  CONSTRAINT fk_users_ward FOREIGN KEY (ward_id) REFERENCES wards (id) ON DELETE RESTRICT
+) ENGINE = InnoDB;
+
