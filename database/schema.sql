@@ -58,3 +58,18 @@ CREATE TABLE user_settings (
   CONSTRAINT fk_settings_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+-- One pending code per account. The row is replaced whenever a new code is sent and
+-- deleted once the address is confirmed, so an unverified account has at most one
+-- live code at a time. Only the hash of the code is kept, never the digits.
+CREATE TABLE email_verifications (
+  user_id INT UNSIGNED NOT NULL,
+  code_hash VARCHAR(255) NOT NULL,
+  expires_at DATETIME NOT NULL,
+  attempts TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  sends TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  sent_at DATETIME NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (user_id),
+  CONSTRAINT fk_email_verifications_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
