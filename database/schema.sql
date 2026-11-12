@@ -73,3 +73,32 @@ CREATE TABLE email_verifications (
   CONSTRAINT fk_email_verifications_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+CREATE TABLE reports (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  ticket_id VARCHAR(12) NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  ward_id INT UNSIGNED NOT NULL,
+  category ENUM('road', 'water', 'power', 'waste', 'lighting', 'others') NOT NULL,
+  title VARCHAR(80) NOT NULL,
+  description VARCHAR(500) NOT NULL DEFAULT '',
+  location VARCHAR(200) NOT NULL,
+  latitude DECIMAL(10, 7) NOT NULL,
+  longitude DECIMAL(10, 7) NOT NULL,
+  status ENUM('pending', 'in_progress', 'resolved') NOT NULL DEFAULT 'pending',
+  resolution_summary VARCHAR(200) NULL,
+  resolved_by VARCHAR(120) NULL,
+  resolved_at DATETIME NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_reports_ticket (ticket_id),
+  KEY idx_reports_user (user_id),
+  KEY idx_reports_ward_created (ward_id, created_at),
+  KEY idx_reports_status (status),
+  KEY idx_reports_category (category),
+  CONSTRAINT chk_reports_latitude CHECK (latitude BETWEEN -90 AND 90),
+  CONSTRAINT chk_reports_longitude CHECK (longitude BETWEEN -180 AND 180),
+  CONSTRAINT fk_reports_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE,
+  CONSTRAINT fk_reports_ward FOREIGN KEY (ward_id) REFERENCES wards (id) ON DELETE RESTRICT
+) ENGINE = InnoDB;
+
