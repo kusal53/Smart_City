@@ -116,3 +116,14 @@ CREATE TABLE report_status_history (
   CONSTRAINT fk_report_history_actor FOREIGN KEY (actor_user_id) REFERENCES users (id) ON DELETE SET NULL
 ) ENGINE = InnoDB;
 
+CREATE TABLE report_photos (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  report_id INT UNSIGNED NOT NULL,
+  url VARCHAR(255) NOT NULL,
+  position TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_photos_report (report_id, position),
+  CONSTRAINT fk_photos_report FOREIGN KEY (report_id) REFERENCES reports (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
