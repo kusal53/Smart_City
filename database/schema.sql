@@ -127,3 +127,13 @@ CREATE TABLE report_photos (
   CONSTRAINT fk_photos_report FOREIGN KEY (report_id) REFERENCES reports (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+CREATE TABLE report_upvotes (
+  report_id INT UNSIGNED NOT NULL,
+  user_id INT UNSIGNED NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (report_id, user_id),
+  KEY idx_report_upvotes_user (user_id),
+  CONSTRAINT fk_report_upvotes_report FOREIGN KEY (report_id) REFERENCES reports (id) ON DELETE CASCADE,
+  CONSTRAINT fk_report_upvotes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
