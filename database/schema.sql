@@ -137,3 +137,19 @@ CREATE TABLE report_upvotes (
   CONSTRAINT fk_report_upvotes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+CREATE TABLE comments (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  report_id INT UNSIGNED NOT NULL,
+  parent_comment_id INT UNSIGNED NULL,
+  user_id INT UNSIGNED NOT NULL,
+  body VARCHAR(1000) NOT NULL,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  KEY idx_comments_report (report_id, created_at),
+  KEY idx_comments_parent (parent_comment_id),
+  KEY idx_comments_user (user_id),
+  CONSTRAINT fk_comments_report FOREIGN KEY (report_id) REFERENCES reports (id) ON DELETE CASCADE,
+  CONSTRAINT fk_comments_parent FOREIGN KEY (parent_comment_id) REFERENCES comments (id) ON DELETE CASCADE,
+  CONSTRAINT fk_comments_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+) ENGINE = InnoDB;
+
