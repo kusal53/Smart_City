@@ -163,3 +163,4 @@ CREATE TABLE comment_upvotes (
   CONSTRAINT fk_comment_upvotes_user FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
 ) ENGINE = InnoDB;
 
+CREATE TABLE notifications (
