@@ -164,3 +164,6 @@ CREATE TABLE comment_upvotes (
 ) ENGINE = InnoDB;
 
 CREATE TABLE notifications (
+  id INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  user_id INT UNSIGNED NOT NULL,
+  type ENUM('status', 'comment', 'report') NOT NULL,
