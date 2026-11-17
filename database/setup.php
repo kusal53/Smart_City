@@ -65,3 +65,69 @@ $people = [
     ['Sita', 'Bhandari', 'sita.bhandari@ward.gov.np', '98 4455 6677', 'Ward 12', 'Koteshwor', '', 'authority', 'Water Supply Division'],
 ];
 
+foreach ($people as $index => [$first, $last, $email, $mobile, $ward, $area, $bio, $role, $organisation]) {
+    $id = insert($pdo, 'users', [
+        'first_name' => $first,
+        'last_name' => $last,
+        'email' => $email,
+        'password_hash' => $password,
+        'mobile' => $mobile,
+        'role' => $role,
+        'organisation' => $organisation,
+        'bio' => $bio,
+        'area' => $area,
+        'ward_id' => $wards[$ward],
+        'created_at' => hours_ago(24 * (240 - $index * 4)),
+        // The seeded accounts are already confirmed, so they can sign in straight away.
+        'email_verified_at' => hours_ago(24 * (240 - $index * 4)),
+    ]);
+
+    $users["$first $last"] = $id;
+    insert($pdo, 'user_settings', ['user_id' => $id]);
+}
+
+/* ---------------- reports ---------------- */
+
+$residents = array_values(array_diff(array_values($users), [$users['Rajesh Kumar'], $users['Sita Bhandari']]));
+
+$reportSeed = [
+    ['CK-1042', 'Rahul Sharma', 'Ward 12', 'road', 'Large pothole on main road', 'A deep pothole near the Koteshwor crossing pushes bikes into oncoming traffic every evening.', 'Koteshwor Chowk, Ward 12', 27.6785, 85.3492, 'resolved', 72, 6, 'Pothole filled and road resurfaced', 'Public Works Department', 10],
+    ['CK-1055', 'Rahul Sharma', 'Ward 12', 'water', 'No water supply for three days', 'The whole block has had no supply since Sunday morning.', 'Sinamangal Marg, Ward 12', 27.6903, 85.3521, 'in_progress', 52, 20, null, null, 6],
+    ['CK-1061', 'Rahul Sharma', 'Ward 12', 'lighting', 'Street light not working near park', 'Two poles outside the community park have been dark for a week.', 'Koteshwor Park, Ward 12', 27.6802, 85.3465, 'pending', 30, 30, null, null, 3],
+    ['CK-1067', 'Rahul Sharma', 'Ward 12', 'waste', 'Garbage not collected this week', 'Collection van skipped the lane on both scheduled days.', 'Block C, Ward 12', 27.6771, 85.3521, 'pending', 21, 21, null, null, 4],
+    ['CK-1071', 'Rahul Sharma', 'Ward 12', 'power', 'Frequent power cuts in the evening', 'Supply drops for 20 to 30 minutes almost every night between 7 and 9.', 'Tinkune, Ward 12', 27.6845, 85.3438, 'pending', 9, 9, null, null, 7],
+    ['CK-1012', 'Rahul Sharma', 'Ward 12', 'road', 'Broken footpath slab', 'A cracked slab outside the school gate is a trip hazard for children.', 'School Lane, Ward 12', 27.6812, 85.3510, 'resolved', 24 * 12, 24 * 8, 'Footpath slab replaced', 'Ward 12 Office', 8],
+    ['CK-1074', 'Sarah Mitchell', 'Ward 12', 'water', 'Drain overflowing near bus stop', 'Water collects on the footpath and commuters have to step onto the road.', 'Koteshwor Bus Stop, Ward 12', 27.6779, 85.3485, 'in_progress', 14, 5, null, null, 9],
+    ['CK-1073', 'David Chen', 'Ward 12', 'road', 'Road markings faded at junction', 'Zebra crossing is barely visible after the monsoon.', 'Tinkune Junction, Ward 12', 27.6851, 85.3421, 'pending', 16, 16, null, null, 6],
+    ['CK-1070', 'Anita Gurung', 'Ward 12', 'waste', 'Illegal dumping behind the market', 'Construction waste has been left at the back lane for over a week.', 'New Market Lane, Ward 12', 27.6764, 85.3502, 'pending', 26, 26, null, null, 5],
+    ['CK-1066', 'Bikash Thapa', 'Ward 12', 'lighting', 'Dark stretch on the river path', 'None of the lights along the walking path switch on after dusk.', 'Riverside Path, Ward 12', 27.6822, 85.3552, 'in_progress', 40, 12, null, null, 8],
+    ['CK-1058', 'Meera Joshi', 'Ward 12', 'power', 'Leaning electricity pole', 'The pole outside house 24 tilted further after the last storm.', 'Gothatar Road, Ward 12', 27.6869, 85.3567, 'resolved', 60, 18, 'Pole straightened and re-anchored', 'Nepal Electricity Authority', 10],
+    ['CK-1051', 'Prakash Adhikari', 'Ward 12', 'others', 'Stray dogs near the school gate', 'A pack gathers around the gate at closing time.', 'School Lane, Ward 12', 27.6814, 85.3506, 'pending', 64, 64, null, null, 4],
+    ['CK-1044', 'Nisha Rai', 'Ward 12', 'water', 'Leaking pipeline wasting supply', 'A joint near the tank has been leaking for days.', 'Ward 12 Water Tank', 27.6796, 85.3448, 'resolved', 90, 30, 'Pipeline joint replaced', 'Water Supply Division', 11],
+    ['CK-1039', 'Sunil Karki', 'Ward 12', 'road', 'Manhole cover missing', 'An open manhole on the service lane is unmarked at night.', 'Service Lane, Ward 12', 27.6758, 85.3479, 'resolved', 120, 48, 'New cover fitted and lane inspected', 'Public Works Department', 11],
+    ['CK-1069', 'Kiran Shrestha', 'Ward 11', 'water', 'Blocked drain floods the lane', 'Every shower leaves the lane under water for hours.', 'Airport Road, Ward 11', 27.6968, 85.3572, 'in_progress', 28, 10, null, null, 3],
+    ['CK-1063', 'Puja Lama', 'Ward 10', 'road', 'Cracked road surface near the chowk', 'The surface has broken up where the buses stop.', 'New Baneshwor Chowk, Ward 10', 27.6889, 85.3402, 'pending', 34, 34, null, null, 2],
+];
+
+$reports = [];
+$voterCursor = 0;
+
+foreach ($reportSeed as [$ticket, $author, $ward, $category, $title, $description, $location, $lat, $lng, $status, $createdHours, $updatedHours, $summary, $resolvedBy, $voteCount]) {
+    $id = insert($pdo, 'reports', [
+        'ticket_id' => $ticket,
+        'user_id' => $users[$author],
+        'ward_id' => $wards[$ward],
+        'category' => $category,
+        'title' => $title,
+        'description' => $description,
+        'location' => $location,
+        'latitude' => $lat,
+        'longitude' => $lng,
+        'status' => $status,
+        'resolution_summary' => $summary,
+        'resolved_by' => $resolvedBy,
+        'resolved_at' => $status === 'resolved' ? hours_ago($updatedHours) : null,
+        'created_at' => hours_ago($createdHours),
+        'updated_at' => hours_ago($updatedHours),
+    ]);
+
