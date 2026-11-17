@@ -131,3 +131,66 @@ foreach ($reportSeed as [$ticket, $author, $ward, $category, $title, $descriptio
         'updated_at' => hours_ago($updatedHours),
     ]);
 
+    $reports[$ticket] = $id;
+
+    for ($i = 0; $i < $voteCount; $i++) {
+        $voter = $residents[($voterCursor + $i) % count($residents)];
+        insert($pdo, 'report_upvotes', ['report_id' => $id, 'user_id' => $voter, 'created_at' => hours_ago($updatedHours)]);
+    }
+    $voterCursor += 3;
+}
+
+/* ---------------- comments ---------------- */
+
+$commentSeed = [
+    ['CK-1042', null, 'Rajesh Kumar', 'Thank you for bringing this to our attention. Our field team has inspected the site and the repair is scheduled.', 2, 9],
+    ['CK-1042', null, 'Sarah Mitchell', "I passed by this yesterday evening, and it's getting worse by the hour.", 5, 6],
+    ['CK-1042', 1, 'David Chen', 'Agreed. I saw a cyclist almost lose control this morning.', 1, 3],
+    ['CK-1055', null, 'Sita Bhandari', 'A tanker has been arranged for the block while the main line is repaired.', 20, 7],
+    ['CK-1074', null, 'Anita Gurung', 'Same problem on the opposite side of the road after any rain.', 9, 4],
+];
+
+$commentIds = [];
+
+foreach ($commentSeed as $index => [$ticket, $parentIndex, $author, $body, $hours, $voteCount]) {
+    $id = insert($pdo, 'comments', [
+        'report_id' => $reports[$ticket],
+        'parent_comment_id' => $parentIndex === null ? null : $commentIds[$parentIndex],
+        'user_id' => $users[$author],
+        'body' => $body,
+        'created_at' => hours_ago($hours),
+    ]);
+
+    $commentIds[$index] = $id;
+
+    for ($i = 0; $i < $voteCount; $i++) {
+        insert($pdo, 'comment_upvotes', ['comment_id' => $id, 'user_id' => $residents[($index + $i) % count($residents)]]);
+    }
+}
+
+/* ---------------- notifications ---------------- */
+
+foreach ([
+    ['status', 'CK-1042', 'CK-1042 resolved', 'Pothole filled and road resurfaced by Public Works Department.', 0, 6],
+    ['comment', 'CK-1042', 'Official response on CK-1042', 'Officer Rajesh Kumar replied to your report.', 0, 2],
+    ['status', 'CK-1055', 'CK-1055 is in progress', 'Water Supply Division has picked up your report.', 0, 20],
+    ['status', 'CK-1012', 'CK-1012 resolved', 'Footpath slab replaced by Ward 12 Office.', 1, 24 * 8],
+] as [$type, $ticket, $title, $body, $isRead, $hours]) {
+    insert($pdo, 'notifications', [
+        'user_id' => $users['Rahul Sharma'],
+        'type' => $type,
+        'report_id' => $reports[$ticket],
+        'title' => $title,
+        'body' => $body,
+        'is_read' => $isRead,
+        'created_at' => hours_ago($hours),
+    ]);
+}
+
+printf(
+    "Seeded %d wards, %d users, %d reports and %d comments.\n",
+    count($wards),
+    count($users),
+    count($reports),
+    count($commentIds),
+);
