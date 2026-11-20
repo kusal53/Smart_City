@@ -78,3 +78,86 @@ The supplied proposal reports that residents had encountered local problems and 
 
 ### Aim
 
+To design and develop a ward-based web application through which residents can report civic issues, follow changes recorded by authorized ward officers, and receive timely in-app and email updates about relevant activity.
+
+### Objectives
+
+1. Provide account registration, email verification, sign-in, profile maintenance, and notification preferences.
+2. Allow a resident to create a report with a defined category, concise title, description, typed location, and supporting photographs.
+3. Give authenticated users access to reports scoped to their ward and to a personal view of their own submissions.
+4. Support discussion on a report through comments, replies, and community upvotes.
+5. Allow an authority account to update reports only within its assigned ward, and require an explanatory summary when a report is marked resolved.
+6. Store notification records for report creation, status changes, and comments; provide a notification feed, unread count, read state, and live updates while the application is open.
+7. Send issue-related email notifications through configured SMTP only to the report creator's verified registered address when that creator has enabled email updates.
+8. Document system boundaries, data relationships, workflows, and testing evidence so that future extension can be evaluated safely.
+
+Objectives concerning map pins, automatic GPS, assignment to municipal teams, map analytics, native mobile clients, or city-wide deployment belong to the proposal's future direction and should not be listed as achieved unless those features are implemented and demonstrated in a later version.
+
+## 1.4 Scope and limitations
+
+### 1.4.1 Implemented scope
+
+The repository supports a responsive web client for resident and authority accounts; email-verified sign-up; session-based sign-in; optional PIN verification; password recovery and change flows; resident ward selection and administrator-managed authority ward assignment; issue creation with one of the configured categories; up to four image attachments; typed location; report listing, search, filters and paging; resident and ward-wide authority statistics; report and comment upvotes; threaded discussion; a ward-scoped officer queue; status changes with a visible history; notifications and notification preferences; SMTP email events; and profile/account removal.
+
+Reports have a unique ticket such as `CK-<number>` and begin in `pending`. The report detail page is also the discussion page. A ward authority can change a report only when the account role is `authority` and the report belongs to the officer's ward. Resolution requires a summary. The data model contains latitude and longitude fields, but report creation currently fills them with the ward-centre coordinates; the application does not let the resident place or confirm a point on a map.
+
+### 1.4.2 Exclusions and limitations
+
+The current release is not a native Android/iOS app and has no GPS or map interface. It does not route a category to a department, assign work to an individual field team, record internal notes, estimate completion time, or provide an escalation timer. New submissions and status transitions are stored in a status history; reports created before that tracking was enabled are not backfilled. Its role model has resident and ward-authority roles plus a ward-scoped officer workspace; it is not a complete municipal identity-management or city-wide administrator console. Browser alerts require the application to be open and permission to be granted. Polling is near-real-time but is not server push. Email processing is synchronous and best-effort after the main database transaction; there is no durable email outbox or automatic retry schedule.
+
+The project has no demonstrated production deployment or municipal integration in the files reviewed. Hosting, privacy/legal review, accessibility evaluation, security review, SMTP provider limits, data retention, disaster recovery, and authority operating procedures need confirmation before real-world use. The seeded database contains example accounts and records for development; it is not live civic evidence.
+
+## 1.5 Development methodology
+
+The project can be described and evaluated as an incremental web application: identity and account setup support access; report records support the central service request; comments and upvotes add community context; authority status controls create a response step; notifications communicate those events; and settings allow individual email/browser preferences. These parts are visible as separate route modules, pages, and relational tables.
+
+For the final report, confirm that this description matches the actual development history. The source tree shows the current composition of the system but cannot establish when each feature was planned, how requirements were collected, what design reviews took place, or what tests were run at each increment. Use dated commits, meeting notes, requirement records, and test results if the report must demonstrate a particular process such as Agile, Scrum, or the Waterfall model. Do not infer sprint schedules or stakeholder interviews from the code alone.
+
+A suitable development cycle for future increments is: identify an actor need; define a small use case and acceptance condition; update the interface, API validation, and database changes together; review authorization and notification side effects; test success and failure paths; then record evidence before release. Database migrations should be applied deliberately and repeatably rather than relying on manual production edits.
+
+## 1.6 Organization of the report
+
+Chapter 1 introduces the civic service problem, objectives, scope, and methodology. Chapter 2 reviews civic reporting and citizen participation, and explains how comparable systems inform this project's boundaries. Chapter 3 analyzes stakeholders, requirements, workflows, feasibility, data, and design. Chapter 4 describes the software stack and implemented modules, then presents test cases and actual verified results. Chapter 5 summarizes outcomes, lessons, limitations, and recommendations. The appendices can hold detailed endpoint tables, data dictionaries, screenshots, sample forms, and test evidence.
+
+---
+
+# Chapter 2 — Background study and literature review
+
+## 2.1 Civic issue reporting as a service process
+
+A civic reporting application is one part of a broader service chain. A resident notices a condition, provides a usable report, the report reaches a responsible organization, staff assess it, work is performed or the report is referred, and the resident receives a meaningful update. A platform can make the observation and communication steps more structured, but the organization still needs clear responsibility and a process for deciding what action to take.
+
+The supplied proposal frames Smart City as a citizen-to-authority channel for common neighbourhood concerns. This framing is consistent with research that analyzes citizen-generated infrastructure reports as an additional source of information for public maintenance. Seto and Sekimoto studied over 40,000 citizen-submitted infrastructure reports in Chiba City and analyzed issue categories and spatial patterns. Their work provides an example of how report data may later support operational understanding; it does not establish that the present project has enough volume, geographic precision, or data quality for city-wide analytics. [1]
+
+## 2.2 Citizen participation and governance context
+
+Smart-city participation is not achieved simply by putting a form online. Sweeting and colleagues analyze citizen involvement in smart-city activity in Mexico City and emphasize that participation is shaped by the institutions and practices around the technology. For ComplainKendra, this suggests two design responsibilities: the interface should make it possible for residents to voice a concern, and the authority workflow should make acknowledgement and progress visible. A populated database without a responsive operating process would not, by itself, establish meaningful participation. [2]
+
+The report should therefore present ComplainKendra as a communication and follow-up mechanism rather than a promise that software alone improves service response. The quality of the result depends on ward staff using the status controls, residents being able to describe a location clearly, and the responsible organization deciding what action follows.
+
+## 2.3 Review of a comparable civic reporting approach
+
+The official FixMyStreet platform description explains a location- and category-based reporting service that directs reports to the organization responsible and makes reported problems visible for public updates and alerts. The project's proposal similarly anticipates location-based authority routing. ComplainKendra's current implementation is narrower: it binds accounts and reports to wards, surfaces ward reports in the application, alerts authority users for a new ward report, and lets a ward authority act on an issue. It does not yet resolve a map point to an agency or send the issue into an external council system. [3]
+
+The comparison is useful as a design reference rather than a claim of equivalence. It highlights the importance of correct jurisdiction, useful report details, visibility of previous reports, and continuing updates. A future geographic-routing feature would require maintained ward boundaries, category-to-department mappings, and verified contact or integration details. The present system's typed location and ward selection do not supply those datasets.
+
+## 2.4 Synthesis and project gap
+
+The reviewed material supports a small but important design conclusion: civic issue reporting must join citizen input with an accountable organizational process. A report identifier, a record of status, a discussion channel, and event notifications can make the exchange easier to follow. The current application supplies those core information-handling features at ward level. Future work should improve location accuracy, assignment and operational workflow, delivery reliability, and accessibility before performance or service-impact claims are made.
+
+## 2.5 References for this chapter
+
+Use the reference style required by the institution. The following entries are written in an author-date style and can be converted to the school's required format.
+
+1. Seto, T., & Sekimoto, Y. (2019). Trends in citizen-generated and collaborative urban infrastructure feedback data: Toward citizen-oriented infrastructure management in Japan. *ISPRS International Journal of Geo-Information, 8*(3), 115. [https://doi.org/10.3390/ijgi8030115](https://doi.org/10.3390/ijgi8030115).
+2. Sweeting, D., de Alba-Ulloa, J., Pansera, M., & Marsh, A. (2022). Easier said than done? Involving citizens in the smart city. *Environment and Planning C: Politics and Space, 40*(6), 1365–1381. [https://doi.org/10.1177/23996544221080643](https://doi.org/10.1177/23996544221080643).
+3. mySociety. (n.d.). *How does FixMyStreet work?* FixMyStreet Platform. [https://fixmystreet.org/how-it-works/](https://fixmystreet.org/how-it-works/).
+
+---
+
+# Chapter 3 — System analysis and design
+
+## 3.1 System analysis
+
+### 3.1.1 Requirement analysis
+
