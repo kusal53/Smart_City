@@ -161,3 +161,86 @@ Use the reference style required by the institution. The following entries are w
 
 ### 3.1.1 Requirement analysis
 
+The primary actors are residents and ward authorities. Both use authenticated accounts and can view reports in their own ward. Residents create and follow reports, contribute comments, and set notification preferences. Ward authorities receive new-report alerts and can update the status of reports in their ward. The system also depends on an SMTP service for email and a MySQL database for persistent records. The stakeholder, scope, quality, and process analysis is developed in [Project analysis source](project_analysis.md).
+
+Functional requirements for the current release include account verification, report creation, report discovery, status control by ward authorities, report discussion, notification storage and email, and account settings. Important quality requirements include server-side authorization, prepared database queries, clear error responses, consistency between the database and uploads, and the ability to recover from temporary browser/API failures. The repository does not define measurable availability, response-time, retention, or security service levels, so those must be agreed before deployment.
+
+### 3.1.2 Feasibility study
+
+**Technical feasibility.** The current architecture uses common web technologies and a relational database. It can run locally with Node/Vite, PHP, and MySQL and uses SMTP as an external dependency. This is technically feasible for a prototype, subject to the target machine having the necessary runtimes and extensions. Map routing, higher notification volume, and production hosting would require further components and evaluation.
+
+**Operational feasibility.** A ward-based flow can fit a simple operating routine: residents submit reports; an officer reviews the queue and posts status changes or a resolution note; the application informs people connected to the report. Successful operation depends on staff accounts being assigned correctly, officers reviewing incoming work, and residents supplying a sufficiently specific typed address. No evidence in the repository proves that a municipal office has adopted or staffed this workflow.
+
+**Economic feasibility.** The prototype relies on open-source application components, but a complete cost assessment is not present. A deployment budget should include hosting, domain and TLS, database backup, SMTP volume/provider limits, image storage and bandwidth, support, data protection, staff onboarding, and maintenance. Benefits such as faster response or reduced maintenance cost remain hypotheses until a pilot measures them against a baseline.
+
+**Schedule feasibility.** The supplied proposal contains a 14-week planning reference but the extracted schedule does not provide a legible task-by-task baseline or completion record. The final report should use the student's actual dated project plan and completed milestones. Do not treat a proposed schedule as proof of work completed.
+
+### Suggested 14-week planning baseline
+
+This is a planning aid based on the proposal's stated 14-week horizon, not evidence of the work's actual dates or completion. Replace it with the project diary and supervisor-approved schedule before submission.
+
+| Work package | Suggested weeks | Main output |
+|---|---:|---|
+| Problem framing and stakeholder requirements | 1–2 | Validated problem statement, actor list, initial scope |
+| Background study and feasibility | 2–3 | Source review, feasibility assumptions, reference list |
+| Requirements and workflow modeling | 3–4 | Functional/non-functional requirements, use cases, process models |
+| Data and interface design | 4–5 | ERD, endpoint plan, screen navigation and validation rules |
+| Identity, session, profile foundation | 5–6 | Account and ward functions, verification flow |
+| Issue reporting and persistence | 6–8 | Ticket creation, image handling, ward feed, search and filters |
+| Discussion and authority workflow | 8–9 | Comments/replies, voting, ward-restricted status controls |
+| Notification and SMTP workflow | 9–10 | In-app events, preferences, live poll, SMTP messages |
+| Integration and error-path review | 10–11 | End-to-end user and officer scenarios |
+| Accessibility/usability review and fixes | 11–12 | Review notes and resolved priority issues |
+| Functional/security validation | 12–13 | Test records and defect resolution |
+| Report, diagrams, and evidence preparation | 13–14 | Final report draft, rendered figures, demonstration evidence |
+
+### 3.1.3 Data modeling
+
+The relational model has eleven tables: wards, users, user settings, email verification challenges, reports, report status history, report photos, report upvotes, comments, comment upvotes, and notifications. Foreign keys connect each report to its author and ward, each comment and vote to its parent record, and each notification to a recipient and optionally a report and actor. Unique keys prevent duplicate email addresses and ticket IDs, while composite keys prevent a user from voting more than once on a report or comment. Full table fields and relationships are documented in [System technical source](system_technical.md), and the ERD appears in [System modelling source](system_modelling.md).
+
+### 3.1.4 Process modeling
+
+The main business process starts with a verified resident account and ends, for an individual report, when an authority records a resolution or another status. Report creation, comment/reply, status update, notification delivery, and email preference flows are described step by step in [Project analysis source](project_analysis.md). The models also show exception paths: invalid data is rejected; an unauthorized authority action is denied; a missing SMTP service does not undo a saved report or status; and an email failure is logged rather than placed in a retry queue.
+
+## 3.2 System design
+
+### 3.2.1 System architecture
+
+The browser renders a React single-page application. Its API calls are centralized through `src/lib/storage.js` and use same-origin session credentials. In local development, Vite proxies `/api` requests to PHP's built-in server. The PHP front controller starts the session, matches the request to a handler, checks authorization and input, performs database work through PDO, and returns JSON. MySQL stores relational records; image files are stored under `api/uploads/`; SMTP is called by the backend for verification and selected notification emails. The application does not expose a direct browser-to-database connection.
+
+The architecture, local run topology, and notification sequence are shown in [System modelling source](system_modelling.md). The development topology should not be presented as a production hosting design; a production deployment still needs a web server, HTTPS, secrets management, backup and restore procedures, monitored SMTP delivery, and an operational plan.
+
+### 3.2.2 Database schema design
+
+The `reports` record is the central entity. It carries a ticket identifier, author, ward, category, title, description, typed location, current status, optional resolution details, and timestamps. Photos are separate rows so a report can contain several images. Comments reference a report and optionally a parent comment to represent replies. Upvotes use join tables with composite primary keys. Notifications record recipient, event type, report, actor, title/body, read flag, and creation time. Status changes are preserved in a separate history table; email delivery attempts are not stored as separate records.
+
+### 3.2.3 Interface design and navigation
+
+The client provides pages for login, signup, email confirmation, password recovery, dashboard, personal issues, new report, report discussion/detail, notifications, profile, and settings. The sidebar links the authenticated experience. A resident sees the report actions available to their account. A ward authority viewing a report in the officer's own ward also sees status controls. The backend repeats the role and ward checks; hiding a control in React is not the security boundary.
+
+Use the project's actual screenshots for the final UI chapter. The source contains no authoritative screen mockup set or user-study results. Screenshots should be taken from the exact revision and database setup used in the report.
+
+### 3.2.4 Data-flow and physical diagrams
+
+The context and level-one data-flow models are included in [System modelling source](system_modelling.md). In the context diagram, the system exchanges issue data and feedback with residents, authority users, and SMTP; persistence and uploaded-file storage are shown as internal stores in the level-one model. In the physical view, distinguish the current local setup (browser, Vite, PHP server, local MySQL, upload directory, external SMTP host) from any production environment that is designed later.
+
+---
+
+# Chapter 4 — Implementation and testing
+
+## 4.1 Implementation
+
+### 4.1.1 Tools and platforms
+
+| Part | Technology evidenced in the repository | Role |
+|---|---|---|
+| Browser interface | React, React Router, JavaScript/JSX | Pages, reusable controls, route handling, and client state |
+| Development/build | Node.js, Vite, Vite React plugin | Local frontend development, proxy, and optimized build |
+| Styling | Tailwind CSS through its Vite plugin | Responsive interface styling |
+| Icons | lucide-react | UI icons |
+| Backend | PHP JSON API | Validation, session authorization, application rules, database operations, mail, and uploads |
+| Database access | PDO with MySQL driver | Parameterized SQL and transactions |
+| Database | MySQL with `utf8mb4` | Persistent accounts, reports, comments, settings, and notifications |
+| Email | Application SMTP client using configured `.env` values | Verification messages and selected report event messages |
+| Uploaded images | Browser-side image preparation plus files under `api/uploads/` | Report photos and profile images |
+
