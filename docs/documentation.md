@@ -244,3 +244,82 @@ The context and level-one data-flow models are included in [System modelling sou
 | Email | Application SMTP client using configured `.env` values | Verification messages and selected report event messages |
 | Uploaded images | Browser-side image preparation plus files under `api/uploads/` | Report photos and profile images |
 
+The package manifest identifies the JavaScript dependency families and scripts. Exact runtime versions for PHP and MySQL and the deployment configuration are not recorded in the reviewed project files; collect those from the machine used for the final test. The configuration file `api/.env` is intentionally not included in the report.
+
+### 4.1.2 Implementation details of modules
+
+**Authentication and profile.** `api/routes/auth.php` handles registration, email verification, sign-in, optional PIN checks, and password flows. Verification values are stored as hashes and are time-limited. `profile.php` returns wards, updates profile data, and removes an account. The session cookie is HTTP-only and uses same-site restrictions; production secure-cookie behavior depends on `APP_ENV`.
+
+**Reports.** `api/routes/reports.php` validates category and required text, associates a report with the signed-in resident's ward, prepares and saves photos, writes a unique ticket record, and provides list, detail, search, filter, summary, and upvote operations. It initializes coordinates from the ward centre because no location pin exists. An authority may update a status only when its role and ward match the report. A resolution summary is mandatory when the new status is `resolved`.
+
+**Discussion.** `api/routes/comments.php` saves top-level comments and replies, updates the parent report timestamp, and maintains comment upvotes. A comment notification is sent to the report owner and, where relevant, to the author of the parent comment; an actor is not notified about their own action.
+
+**Notifications and SMTP.** `api/routes/notifications.php` centralizes notification recipient selection and content. Database notifications are created as part of the report/comment/status database transaction. At the final send boundary, the issue email address is looked up from the report's saved creator relationship and must match that creator; the API does not use a recipient address supplied by the browser or another caller. Email requires a verified account, enabled email updates, and configured SMTP. Ward authorities and other participants receive in-app notifications but are not substituted as report-email recipients. Email is attempted after the main write has committed. The SMTP client uses implicit TLS for port 465 and STARTTLS for other configured ports. Send failures are logged and swallowed so an SMTP error does not reverse a valid report or officer action. Email remains best-effort: there is no durable outbox, delivery status, retry worker, or administrator delivery screen.
+
+**Client updates.** `App.jsx` polls the authenticated notification delta endpoint every five seconds while visible and reduces checks to fifteen seconds while the browser tab is hidden. New items trigger a toast, unread count updates, and—when enabled and permitted—a browser notification while the app remains open. This is application polling, not a background push service that can wake a closed browser.
+
+The complete feature and endpoint mapping is in [System technical source](system_technical.md).
+
+## 4.2 Testing
+
+The current project notes record a lint run, frontend build, PHP syntax checks, and an additive status-history migration on 30 September 2026. They also record that resident/officer browser workflows and controlled-mailbox delivery were not run. The evaluation record and its limits are described in [Project evaluation source](project_evaluation.md). Add new results only after recording the tested revision, environment, date, and evidence.
+
+### 4.2.1 Code-level verification
+
+The recorded audit reports successful lint, frontend build, and PHP syntax checks. These provide a baseline check for source consistency, but they do not exercise the complete user workflows. The repository does not define a dedicated automated application-test command. The evaluation chapter records this distinction and lists the evidence still needed before making broader claims.
+
+### 4.2.2 Runtime and integration evaluation
+
+Full browser-to-database workflows and controlled-mailbox delivery are not marked as completed in the available audit record. The code paths separate report persistence from post-commit email and resolve an issue email from the report owner's account. For the final submission, capture the saved report and owner, the in-app receipt, and a controlled inbox message for creation and a later status event. Also record the same-ward authority success and cross-ward denial. Until these observations are made, describe the pathways as implemented in source and the runtime result as unverified.
+
+### 4.2.3 Acceptance evaluation
+
+The repository does not contain recorded acceptance sessions with residents or authorities. If user acceptance is part of the final report, collect it through an agreed, documented method and report participant context, tasks, observations, and consent. Do not claim actual response-time reduction without an operational pilot and baseline data.
+
+---
+
+# Chapter 5 — Conclusion and future recommendations
+
+## 5.1 Outcome and lessons
+
+The repository provides a working architectural foundation for ward-scoped civic issue reporting: browser-based forms and lists communicate with a server-side API; the API persists relational records; authorities can update statuses within their ward; residents can discuss reports; and notifications can be delivered through the application and by configured SMTP. A useful design lesson is that roles and ward boundaries must be enforced at the API, not only expressed as interface choices. Another is that notification behavior is part of each event transaction and audience rule, not merely a bell icon on the page.
+
+The feature boundary also matters. A typed address and a ward-centre coordinate are not equivalent to GPS capture; an email request accepted by an SMTP server is not proof that the message reached the recipient's inbox; and a browser poll is not a closed-device push. These distinctions should be preserved when describing results.
+
+## 5.2 Conclusion
+
+ComplainKendra demonstrates how a web application can organize neighbourhood issue reports and maintain a visible line of communication between residents and ward authorities. It records reports and discussion, protects status changes with server-side role and jurisdiction checks, and can inform people when a report is created or changes. Its current scope is appropriate to a prototype or academic system demonstration. Evidence of production reliability, authority adoption, measured social impact, and universal notification delivery is not present in the reviewed source files and must not be claimed.
+
+## 5.3 Future recommendations
+
+1. Add a durable notification outbox with delivery state, bounded retries, idempotency, and an administrator-visible failure queue. Keep email sending outside long user-facing database requests.
+2. Add an action audit table for assignment, corrections, and any administrative actions that extend beyond status transitions.
+3. Add GPS/map selection only after choosing a map/geocoding source, ward boundary dataset, privacy policy, and rules for manual correction when positioning is wrong.
+4. Add explicit department/assignee records and routing rules before claiming that reports are automatically dispatched to municipal teams.
+5. If alerts must work after a browser is closed, design a genuine web-push or native push service with subscription lifecycle, permission handling, key rotation, and opt-out behavior. Retain email as an independent channel.
+6. Add rate limits and abuse controls for account creation, resend-code requests, report submission, and comments; review uploaded image content and storage limits for deployment.
+7. Define service expectations with a participating authority: first review time, status definitions, escalation responsibility, emergency guidance, moderation, and record retention.
+8. Add automated tests for the high-risk permission and notification rules, and create repeatable migrations and backup/restore checks.
+9. Conduct accessibility, low-bandwidth, localization, and usability evaluation with varied residents before relying on the service as the only reporting channel.
+10. Pilot in one ward and measure receipt delivery, officer acknowledgement, status-update time, resolution time, duplicate reports, and user feedback against a defined baseline before expanding coverage.
+
+## References
+
+1. Seto, T., & Sekimoto, Y. (2019). Trends in citizen-generated and collaborative urban infrastructure feedback data: Toward citizen-oriented infrastructure management in Japan. *ISPRS International Journal of Geo-Information, 8*(3), 115. [https://doi.org/10.3390/ijgi8030115](https://doi.org/10.3390/ijgi8030115).
+2. Sweeting, D., de Alba-Ulloa, J., Pansera, M., & Marsh, A. (2022). Easier said than done? Involving citizens in the smart city. *Environment and Planning C: Politics and Space, 40*(6), 1365–1381. [https://doi.org/10.1177/23996544221080643](https://doi.org/10.1177/23996544221080643).
+3. mySociety. (n.d.). *How does FixMyStreet work?* FixMyStreet Platform. [https://fixmystreet.org/how-it-works/](https://fixmystreet.org/how-it-works/).
+4. Hoffman, P. (2002). *SMTP Service Extension for Secure SMTP over Transport Layer Security (TLS)* (RFC 3207). Internet Engineering Task Force. [https://www.rfc-editor.org/rfc/rfc3207.html](https://www.rfc-editor.org/rfc/rfc3207.html).
+5. Klensin, J. (2008). *Simple Mail Transfer Protocol* (RFC 5321). Internet Engineering Task Force. [https://www.rfc-editor.org/rfc/rfc5321.html](https://www.rfc-editor.org/rfc/rfc5321.html).
+6. PHP Documentation Group. *PDO prepared statements*. [https://www.php.net/pdo.prepared-statements](https://www.php.net/pdo.prepared-statements).
+7. React. *Quick Start*. [https://react.dev/learn](https://react.dev/learn).
+8. Supplied project proposal. *KusalProjectProposal.pdf* (project background and proposed direction; the copy supplied with the project files).
+9. Supplied report example. *Prime Canteen (Roshik Maharjan).pdf* (format reference only; not a source of Smart City requirements or findings).
+
+## Appendices to prepare
+
+- Appendix A: screenshots of sign-up, issue creation, resident issue detail, notifications, settings, and authority status controls.
+- Appendix B: complete API endpoint catalogue and database dictionary from [System technical source](system_technical.md).
+- Appendix C: evaluation record and sanitized runtime evidence from [Project evaluation source](project_evaluation.md).
+- Appendix D: final rendered DFD, use-case, ERD, architecture, activity, sequence, and state diagrams from [System modelling source](system_modelling.md).
+- Appendix E: requirements traceability matrix and the source revision used for the submission.
+
