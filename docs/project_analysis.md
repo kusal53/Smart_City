@@ -107,3 +107,59 @@ An authority opens its ward queue and selects a report. When a different status 
 
 ### A participant comments or replies
 
+The API verifies access to the report and checks that an optional reply parent belongs to the same report. The comment, report update timestamp, and relevant in-app events are written together. After commit, an email may be sent to the report creator if another person commented and the creator's email preferences permit it. The comment author is not notified about their own action.
+
+### A user receives and manages an alert
+
+The first delta request for a signed-in browser establishes a per-user cursor without replaying old items as fresh alerts. Later requests return notification IDs beyond that cursor and the current unread count. The user may open an item, mark all items read, delete one, or clear their list. Each read and delete operation is scoped to the signed-in recipient.
+
+## 3.8 Quality expectations and constraints
+
+### Security and privacy
+
+The API derives identity from a server-side session and repeats critical validation performed by the browser. The officer status path checks both role and ward. Database values are passed through PDO prepared statements, passwords and verification values are hashed where stored, and user text is escaped in HTML email. Before public deployment, the operator still needs a defined CSRF strategy, request throttling, a data-retention policy, image-storage access rules, operational secret management, and a privacy review.
+
+### Reliability
+
+The report, status, and comment records are committed independently of the later email attempt. This prevents a transport outage from erasing the primary event. The trade-off is that SMTP is synchronous, best-effort, and not retried. The browser's polling interval is an expected freshness interval, not a delivery-time service guarantee.
+
+### Usability and accessibility
+
+Issue entry depends on plain descriptions and a useful written address because no map-based point is collected. Labels, validation errors, status explanations, keyboard navigation, screen-reader behavior, contrast, and small-screen behavior should be reviewed with intended users. The repository alone does not establish accessibility conformance or user acceptance.
+
+### Maintainability
+
+The application separates client pages and shared controls from API route modules, shared server libraries, and database schema. Notification decisions are centralized in the notification route. Schema changes are represented by SQL migrations for existing installations. These patterns help review changes, but the repository does not contain a dedicated automated test suite for regressions.
+
+## 3.9 Feasibility assessment
+
+**Technical feasibility.** The prototype uses established browser, server, database, and email technologies. It can run in a local environment where Node.js, PHP with PDO/MySQL support, MySQL, and configured SMTP are available. Additional map routing, external government integration, durable push, and higher-volume notification processing would require new components and data sources.
+
+**Operational feasibility.** A ward-based queue is a plausible small operating unit: residents submit reports and assigned ward officers review them. This depends on correct account provisioning, an officer who monitors the queue, an agreed definition of statuses, and clear expectations for acknowledgement and resolution. No evidence in the repository confirms a municipal office has adopted this workflow.
+
+**Economic feasibility.** Open-source software reduces licensing dependencies in the current prototype, but a deployment cost estimate is not available. Hosting, domain and TLS, database backup, image storage, email volume, support, onboarding, and maintenance all need budgeting. Claims about money saved or faster repairs require a pilot and an agreed comparison baseline.
+
+**Schedule feasibility.** The proposal mentions a project horizon, but a schedule in a proposal is not a completion record. Use dated project plans, commit history, supervisor records, and the actual test log when reporting duration and milestones.
+
+## 3.10 Design decisions and rationale
+
+The ward is the main jurisdiction boundary because report visibility and authority action are scoped to a ward in the implementation. The report ID and ticket provide a stable reference that can be included in the UI and email. The report is kept as the central record, with photos, comments, votes, history, and notifications in related tables so that each type of data can have its own relationships and integrity rules.
+
+Using a server-side session keeps account identity out of client-controlled user-ID parameters. Enforcing authority scope in the PHP API protects the workflow even if a caller bypasses the UI. Persisting in-app notifications makes unread state available across page loads, while polling provides a modest implementation path for updates during an active session. SMTP provides a separate communication channel without making the report transaction depend on an external service.
+
+The current design also leaves deliberate gaps visible. Ward-centre coordinates are not treated as exact report locations; SMTP acceptance is not treated as confirmed delivery; and polling is not described as push. Those distinctions support accurate reporting and give later development a clear basis for requirements.
+
+## 3.11 Proposal direction and current implementation
+
+| Proposal direction | Current implementation | Report treatment |
+|---|---|---|
+| Citizen access to civic issue reporting | Responsive browser application for residents | Implemented in the reviewed code |
+| Ward-oriented authority response | Ward-scoped authority queue and status action | Implemented for authority accounts |
+| Email-based communication | SMTP verification and selected report creator notifications | Implemented, conditional and best-effort |
+| Location-aware report submission | Required written location and ward association; coordinates use the ward centre | Partial; no GPS or map point |
+| Department routing and work assignment | No department/team assignment model or dispatch integration | Proposed future capability |
+| Live alerts | Polling, in-app toast, optional browser alert while app runs | Partial; no closed-browser push |
+| City-wide administration | No separate super-administrator role or comprehensive admin console | Not implemented |
+| Pattern analysis and impact claims | Data records and ward-level totals exist, but coordinates are not precise and no field pilot is documented | Future evaluation, not a current result |
+
+This comparison is important when writing the final report: the proposal explains the desired service direction, while the implementation is the evidence for claims about delivered software.
