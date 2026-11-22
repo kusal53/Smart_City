@@ -53,3 +53,57 @@ The distinction between a **ward authority** and a **system administrator** is i
 
 ## 3.5 Scope of the implemented system
 
+The current system includes a responsive browser client, verified account registration, session-based authentication, profile and account settings, report creation, ward and personal report views, search and filters, photographs, threaded comments, report and comment votes, a ward-scoped Officer Queue, status controls, status history, in-app notifications, browser alerts while the site is running, and SMTP email for selected account and report events.
+
+Reports use a required written location and the ward associated with the signed-in account. The coordinate fields in the database are populated from the centre of that ward. They are placeholders for the current release and do not represent GPS measurements or a resident-selected map point.
+
+The implementation does not include a map interface, GPS location capture, automatic agency routing, department or field-team assignment, a municipal work-order integration, a dedicated city-wide administrator console, SMS delivery, or browser push after the application is closed. These capabilities may be reasonable future extensions, but they must not be described as completed features.
+
+## 3.6 Functional analysis
+
+### Identity and account access
+
+Registration captures identity and contact details together with a ward choice. A confirmation code is sent to the submitted address; an account remains pending until the code is verified. A successful sign-in establishes a server-side session. A user may also enable a separate PIN challenge, change a password, recover access through the available recovery flow, edit profile details, and delete their account.
+
+The account's unique email is the stable address used for sign-in and for report-related email. The profile page does not provide a self-service email-change process. Address correction therefore belongs to a separately verified account-management process, rather than a silent profile edit.
+
+### Report intake and discovery
+
+A resident selects a category and supplies a title, description, and written location. Up to four image attachments may be added. The server uses the authenticated account to determine the report owner and ward, assigns a ticket identifier, and begins the report in the pending state. The resident can inspect their own reports and browse reports visible within the ward.
+
+Search and filters help locate records by report attributes, including current status and category. The issue detail page brings together the report description, current status, comments, photos, votes, and status history. This design keeps follow-up attached to the original issue rather than creating an unrelated message stream.
+
+### Authority review and response
+
+Authority users see a ward-level queue and summary counts. The server checks role and ward when a status change is submitted; hiding an action in the browser is not treated as authorization. A resolution requires a short resolution summary. The current report record shows the latest status, while the separate history table records new submissions and later transitions with their actor and time.
+
+The current rules permit an authority to move a report to any different status in the accepted set, provided the authority is assigned to the report's ward. The application does not enforce a strictly linear pending-to-in-progress-to-resolved sequence. A status policy that better reflects a participating authority's operating rules would need to be agreed and enforced in a future increment.
+
+### Discussion and community input
+
+Authenticated users with report access can add a comment or reply. A reply must refer to a parent comment on the same report. Report and comment votes are stored separately and can be toggled. Voting changes a count but does not currently produce a notification.
+
+Comments add context but are not equivalent to official internal notes. The current model has no separate private staff discussion, moderation queue, comment-edit history, or assignment record.
+
+### Notification and communication
+
+In-app notification rows are written for report creation, status changes, and comments/replies. The report creator receives the initial receipt; ward authorities are alerted to a new report; and relevant report participants are notified about later activity. The actor is omitted from notifications about their own activity.
+
+The browser requests notification deltas every five seconds while visible and every fifteen seconds while hidden. A toast and unread count are updated when a new row arrives. A desktop browser alert is optional and depends on browser support, permission, account preference, and the app still running. This is polling-based near-real-time behavior, not a server push connection or a closed-browser service.
+
+Report email uses the report-owner relationship. At the final send boundary, the API resolves the creator from the report's owner ID and uses that account's verified registered email when email updates are enabled and SMTP is configured. The report creator can receive creation, status, and relevant discussion messages. Ward officers and other followers receive in-app notifications, not report-event email. Email is sent after the primary database action commits; delivery failures do not undo the report or status change. There is no persistent email outbox or retry interface.
+
+## 3.7 End-to-end operating narratives
+
+### A resident submits an issue
+
+The resident signs in and completes a form describing the problem. The browser performs preliminary checks and sends the data using the account session. The API rechecks the session and report fields, derives the resident's ward from the account, stores accepted photographs, and writes the ticket and related notification records as one database transaction. If a database write fails, the transaction is rolled back and newly stored files are removed. After commit, the API attempts a receipt email using the report creator's account record. The browser then opens the saved report and presents its ticket.
+
+This sequence deliberately separates the durability of a report from email delivery. A saved ticket remains available if the SMTP service is unavailable. The user can still inspect the in-app record, while an email problem must be diagnosed through runtime logs and provider delivery information.
+
+### An authority records progress
+
+An authority opens its ward queue and selects a report. When a different status is chosen, the API loads and locks the report, checks that the account has authority role in the same ward, and validates the status. If the new state is resolved, a resolution note is required. The current report state, status-history event, and relevant in-app notifications are committed together. The API then attempts an email to the verified, email-enabled report creator and returns the updated report to the authority's browser.
+
+### A participant comments or replies
+
