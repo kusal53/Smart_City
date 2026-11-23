@@ -69,3 +69,71 @@ These are implementation characteristics observed in code, not a claim that the 
 
 ## 4.6 Limitations and unresolved evaluation questions
 
+### Notification delivery
+
+In-app delivery uses timed polling. It is not an always-connected push channel and cannot wake a closed browser. Email is synchronous and best-effort, with no outbox, retry schedule, bounce processing, or administrator delivery history. A user may therefore see a successful report even if a later email cannot be delivered.
+
+### Administrative coverage
+
+The current authority workspace is ward-specific. The codebase does not provide a separate system-administrator role for city-wide authority provisioning, ward reassignment, mail delivery review, department management, or global reporting. Those functions must be handled through a controlled operational process or designed as future application work.
+
+### Location and agency routing
+
+The resident types a location, while latitude and longitude are set from the selected ward's centre. The application has no map point, GPS capture, boundary validation, or automatic routing to a government department. These fields should not be used for precise geographic analytics in their current form.
+
+### Workflow and history
+
+The authority may move to any different accepted status, subject to role, ward, and resolution-note validation. The server does not enforce a strict state progression. The history table records status changes, but it is not a complete audit trail of every account, assignment, content edit, or operational action.
+
+### Empirical results
+
+The project files do not provide verified user-study results, municipal adoption, service-response baselines, measured resolution-time improvement, or production availability figures. The final report should not claim those outcomes without a pilot and recorded evidence.
+
+## 4.7 Recommended evaluation evidence for the final report
+
+The following evidence would complete the report's evaluation chapter without treating planned work as completed:
+
+- A dated screenshot of a resident submitting a report and receiving its ticket.
+- A sanitized database or API view tying that ticket to its report owner and ward.
+- An authority view of the same-ward queue, followed by a status change and visible history entry.
+- Evidence that a different-ward authority is denied a status change.
+- A new in-app event appearing in the resident's open browser and changing the unread count.
+- A controlled-mailbox capture showing the creation email, followed by a status or discussion email, with unrelated personal details redacted.
+- The exact source revision, runtime versions, database migration state, date, and browser used for the evidence.
+
+The evidence should state what it proves. A screenshot of an SMTP log proves an attempted or accepted transport step only if that is what the log records; it does not by itself prove that a recipient's inbox received the message.
+
+# Chapter 5 — Conclusion and recommendations
+
+## 5.1 Conclusion
+
+ComplainKendra implements the core information cycle for a ward-based civic report: a resident creates a structured record, an authority can review and update it within its jurisdiction, participants can add discussion, and notification events can keep the creator informed. The inspected design gives reports stable identifiers and keeps related state in a relational model with server-side authorization.
+
+The project's strongest demonstrated result is the implementation itself and the recorded static/build audit. Full browser acceptance, correct-mailbox delivery, operational adoption, and measured service impact require additional evidence. A reliable next version should prioritize durable email delivery, a clearly scoped administrator workflow, precise location handling, and a documented ward operating policy before claiming city-wide readiness.
+
+## 5.2 Future development recommendations
+
+### Priority 1: delivery reliability and observability
+
+Move report-event email into a transactional outbox processed by a worker. Store a unique event key, recipient account ID, attempt count, delivery state, timestamps, and redacted error category. Add bounded retry/backoff and a restricted support view that never exposes SMTP credentials. Keep the report transaction successful when email transport is unavailable.
+
+### Priority 2: complete administrator operations
+
+Define a distinct administrator role and explicit permission model before creating a city-wide console. Add controlled authority provisioning and ward assignment, account lifecycle review, mail transport health, failed-message handling, category management if needed, and auditable operator actions. Preserve ward restrictions for ordinary authorities.
+
+### Priority 3: operational workflow policy
+
+Agree status meanings, allowed transitions, review responsibility, escalation conditions, and expected response time with the participating authority. Enforce approved transitions in the API and record all operational actions needed to explain report history.
+
+### Priority 4: accurate location and routing
+
+Select a mapping/geocoding source and a maintained ward-boundary dataset. Let a user review and correct the location, indicate uncertainty, and validate jurisdiction. Add department or team routing only after authoritative agency ownership and fallback handling have been defined.
+
+### Priority 5: security, accessibility, and resilience
+
+Review CSRF protection and request throttling for cookie-authenticated operations. Define image retention and size limits, backups and restore checks, privacy and deletion policies, accessible interaction patterns, and low-bandwidth use. Add focused automated tests for session, ward, notification-recipient, and state-transition invariants.
+
+### Priority 6: measured pilot
+
+Run a limited pilot only with an agreed operational owner and participant communication. Measure report completeness, notification delivery, acknowledgement time, status-update time, resolution time, duplicate reports, and resident feedback against a baseline. Use the result to decide whether expansion is justified.
+
