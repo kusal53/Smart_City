@@ -85,3 +85,99 @@ flowchart LR
 
 ### Boundary explanation
 
+- Residents and authorities use the same browser-based application; their API permissions differ.
+- The system stores app data in MySQL and uploaded images on the server. Those internal stores are expanded in the Level 1 model.
+- Email transport is an external dependency. A successful SMTP response does not guarantee that the recipient's provider places a message in the inbox.
+- No data flow to a map/geocoder, city work-order system, mobile push provider, or municipal dispatch system exists in the current implementation.
+
+## 3. Level 1 data-flow diagram
+
+The Level 1 view decomposes major application responsibilities. The notification store is populated by report, comment, and status events; the browser retrieves deltas using the authenticated account. Email is attempted after the related database transaction has committed.
+
+```mermaid
+flowchart LR
+    RES[Resident]
+    AUTH[Ward authority]
+    SMTP[SMTP provider]
+
+    P1((1. Identity and profile))
+    P2((2. Report management))
+    P3((3. Discussion and votes))
+    P4((4. Notification selection and persistence))
+    P5((5. Notification retrieval and settings))
+    P6((6. SMTP message delivery))
+
+    D1[(D1 Users, wards, settings, verification)]
+    D2[(D2 Reports and report photos)]
+    D3[(D3 Comments and upvotes)]
+    D4[(D4 Notification rows)]
+    F1[(Server upload directory)]
+
+    RES -->|Credentials, profile, verification| P1
+    AUTH -->|Credentials and profile| P1
+    P1 <--> D1
+    P1 -->|Session and user settings| RES
+    P1 -->|Session and user settings| AUTH
+
+    RES -->|Report form and images| P2
+    RES -->|Ward feed, own issues, search| P2
+    AUTH -->|Ward report list / detail request| P2
+    AUTH -->|New status and resolution summary| P2
+    P2 <--> D1
+    P2 <--> D2
+    P2 --> F1
+    F1 -->|Image path and file| P2
+    P2 -->|Ticket, report view, status response| RES
+    P2 -->|Report view and status response| AUTH
+    P2 -->|Create or status event with actor/report| P4
+
+    RES -->|Comment, reply, report vote| P3
+    AUTH -->|Comment, reply, report vote| P3
+    P3 <--> D1
+    P3 <--> D2
+    P3 <--> D3
+    P3 -->|Comment and updated thread| RES
+    P3 -->|Comment and updated thread| AUTH
+    P3 -->|Comment event and recipient context| P4
+
+    P4 --> D4
+    D1 -->|Verified recipients and email preferences| P4
+    D2 -->|Report owner and ward scope| P4
+    D3 -->|Comment and vote follower IDs| P4
+    P4 -->|Eligible recipient, message content| P6
+    P5 <--> D4
+    P5 <--> D1
+    RES -->|Read, delete, clear, preference changes| P5
+    AUTH -->|Read, delete, clear, preference changes| P5
+    P5 -->|Feed, unread count, delta cursor| RES
+    P5 -->|Feed, unread count, delta cursor| AUTH
+
+    P6 -->|SMTP envelope and message| SMTP
+    SMTP -->|Accepted / rejected response| P6
+```
+
+## 4. Entity-relationship diagram
+
+This is the implemented logical data model. It includes status transition history. It does not contain separate department, team, assignment, push-subscription, or notification-delivery entities.
+
+```mermaid
+erDiagram
+    WARDS ||--o{ USERS : contains
+    USERS ||--o| USER_SETTINGS : configures
+    USERS ||--o| EMAIL_VERIFICATIONS : verifies
+    USERS ||--o{ REPORTS : submits
+    WARDS ||--o{ REPORTS : scopes
+    REPORTS ||--o{ REPORT_STATUS_HISTORY : tracks
+    USERS o|--o{ REPORT_STATUS_HISTORY : acts
+    REPORTS ||--o{ REPORT_PHOTOS : has
+    REPORTS ||--o{ REPORT_UPVOTES : receives
+    USERS ||--o{ REPORT_UPVOTES : casts
+    REPORTS ||--o{ COMMENTS : discusses
+    USERS ||--o{ COMMENTS : writes
+    COMMENTS o|--o{ COMMENTS : parent_of
+    COMMENTS ||--o{ COMMENT_UPVOTES : receives
+    USERS ||--o{ COMMENT_UPVOTES : casts
+    USERS ||--o{ NOTIFICATIONS : receives
+    USERS o|--o{ NOTIFICATIONS : triggers
+    REPORTS o|--o{ NOTIFICATIONS : concerns
+
