@@ -181,3 +181,93 @@ erDiagram
     USERS o|--o{ NOTIFICATIONS : triggers
     REPORTS o|--o{ NOTIFICATIONS : concerns
 
+    WARDS {
+        int id PK
+        varchar name UK
+        varchar city
+        decimal center_lat
+        decimal center_lng
+    }
+    USERS {
+        int id PK
+        varchar email UK
+        varchar password_hash
+        enum role
+        int ward_id FK
+        varchar organisation
+        datetime email_verified_at
+    }
+    USER_SETTINGS {
+        int user_id PK,FK
+        boolean push_notifications
+        boolean email_updates
+        boolean sms_alerts
+    }
+    EMAIL_VERIFICATIONS {
+        int user_id PK,FK
+        varchar code_hash
+        datetime expires_at
+        tinyint attempts
+        tinyint sends
+        datetime sent_at
+    }
+    REPORTS {
+        int id PK
+        varchar ticket_id UK
+        int user_id FK
+        int ward_id FK
+        enum category
+        varchar title
+        varchar description
+        varchar location
+        decimal latitude
+        decimal longitude
+        enum status
+        varchar resolution_summary
+        varchar resolved_by
+        datetime resolved_at
+    }
+    REPORT_STATUS_HISTORY {
+        int id PK
+        int report_id FK
+        enum from_status
+        enum to_status
+        varchar resolution_summary
+        int actor_user_id FK
+        datetime created_at
+    }
+    REPORT_PHOTOS {
+        int id PK
+        int report_id FK
+        varchar url
+        tinyint position
+    }
+    REPORT_UPVOTES {
+        int report_id PK,FK
+        int user_id PK,FK
+    }
+    COMMENTS {
+        int id PK
+        int report_id FK
+        int parent_comment_id FK
+        int user_id FK
+        varchar body
+        datetime created_at
+    }
+    COMMENT_UPVOTES {
+        int comment_id PK,FK
+        int user_id PK,FK
+    }
+    NOTIFICATIONS {
+        int id PK
+        int user_id FK
+        enum type
+        int actor_id FK
+        int report_id FK
+        varchar title
+        varchar body
+        boolean is_read
+        datetime created_at
+    }
+```
+
