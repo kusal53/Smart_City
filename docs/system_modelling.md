@@ -350,3 +350,88 @@ sequenceDiagram
     participant DB as MySQL
     participant Mail as SMTP provider
 
+    Resident->>UI: Submit report form and optional photos
+    UI->>API: POST /api/reports with session cookie
+    API->>DB: Validate session, load user ward
+    API->>API: Validate fields and store image files
+    API->>DB: BEGIN; insert report, photos, notification rows
+    API->>DB: COMMIT
+    API->>DB: Resolve report creator and check verified email preference
+    opt SMTP configured and recipients eligible
+        API->>Mail: TLS SMTP: detailed issue receipt to creator's registered email
+        alt SMTP accepts the message
+            Mail-->>API: Accepted response
+        else SMTP rejects or transport fails
+            Mail-->>API: Error or connection failure
+            API->>API: Log creator email failure; do not roll back report
+        end
+    end
+    API-->>UI: 201 created report payload
+    UI-->>Resident: Show the new report detail page
+    loop While authenticated app remains open
+        UI->>API: GET /api/notifications/updates?after=cursor
+        API->>DB: Read new rows and unread count for this user
+        API-->>UI: New notifications, count, next cursor
+        UI-->>Resident: Update badge and display in-app toast
+    end
+```
+
+## 8. Sequence model — authority status update
+
+```mermaid
+sequenceDiagram
+    actor Officer as Ward authority
+    participant UI as Report detail page
+    participant API as PHP API / status route
+    participant DB as MySQL
+    participant SMTP as SMTP provider
+    actor Creator as Report creator
+    actor Followers as Report owner and followers
+
+    Officer->>UI: Choose status and optional resolution note
+    UI->>API: POST /api/reports/{id}/status
+    API->>DB: Load report and officer role/ward
+    alt Caller is not an authority for this ward
+        API-->>UI: 403 authorization error
+    else Caller is authorized
+        API->>API: Validate status; require note if resolving
+        API->>DB: BEGIN; lock report; update current state; append status event and follower notifications
+        API->>DB: COMMIT
+        API->>DB: Resolve creator from reports.user_id and check email preference
+        opt Creator email verified, updates enabled, SMTP configured
+            API->>SMTP: Send status and resolution details to creator's registered email
+            SMTP-->>API: Accepted response or transport error
+            API-->>Creator: Status email
+        end
+        API-->>UI: Updated report payload
+        UI-->>Officer: Show saved status and confirmation
+        UI-->>Followers: Notification appears on their next poll
+    end
+```
+
+## 9. Report status model
+
+The database has three current values. The UI allows selecting any different value, and the API validates the enum and role/ward, but the server does not enforce a strict forward-only transition. Consequently, the diagram shows the currently permitted transitions rather than assuming that reopening or skipping a state is impossible.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Pending: report created
+    Pending --> InProgress: authority in same ward
+    Pending --> Resolved: authority + required summary
+    InProgress --> Pending: authority reopens / returns to queue
+    InProgress --> Resolved: authority + required summary
+    Resolved --> Pending: authority reopens / returns to queue
+    Resolved --> InProgress: authority resumes work
+
+    note right of Resolved
+      Current summary, resolved_by and resolved_at are stored.
+      Leaving Resolved clears those fields.
+      Later status transitions are retained in report_status_history with actor and time.
+      Records created before tracking was enabled have no backfilled events.
+    end note
+```
+
+## 10. Future target models to add only when designed
+
+If the project proceeds with the proposal's map and department routing, add a separate model containing the chosen map/geocoding provider, ward boundary polygons, location accuracy/fallback decisions, and the department-routing decision point. If assignment is added, include department/team/assignee records and an assignment history. If durable push is added, include subscription lifecycle and endpoint/token invalidation. If notification retries are added, show an outbox/worker and delivery-state table. These processes are not hidden details of the current app; they are additional system behavior.
+
