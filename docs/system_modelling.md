@@ -271,3 +271,82 @@ erDiagram
     }
 ```
 
+### Cardinality and integrity interpretation
+
+- A ward may contain many users and reports; each user and report belongs to one ward.
+- A report has one author and can have multiple photos, votes, comments, notifications, and status-history records.
+- A comment belongs to one report and one author. A reply may reference one parent comment; a parent can have several replies.
+- User settings and email verification are keyed by user ID, so each account can have at most one row of each at a time.
+- Vote tables have composite primary keys `(report_id, user_id)` and `(comment_id, user_id)`.
+- A notification has one recipient, an optional actor, and an optional report reference. Actor deletion sets the actor to null; several other deletion relationships cascade as declared in the schema.
+- `reports.status` is the current value. `report_status_history` preserves each new submission state and every later accepted status transition; older records are not backfilled.
+
+## 5. Component and development architecture
+
+```mermaid
+flowchart TB
+    subgraph Browser[Resident or ward-authority browser]
+        UI[React pages and components]
+        CLIENT[Central API client: src/lib/storage.js]
+        POLL[Notification poller and toast]
+        UI --> CLIENT
+        POLL --> CLIENT
+    end
+
+    subgraph LocalDev[Current local development topology]
+        VITE[Vite development server]
+        PHP[PHP built-in server and API router]
+        MYSQL[(MySQL: complainkendra)]
+        FILES[(api/uploads directory)]
+        VITE -->|/api proxy| PHP
+        PHP --> MYSQL
+        PHP --> FILES
+    end
+
+    SMTP[Configured external SMTP service]
+
+    CLIENT -->|HTTP JSON with same-origin session cookie| VITE
+    PHP -->|TLS SMTP, configured port| SMTP
+```
+
+In local development, the browser visits the Vite app and Vite forwards `/api` requests to PHP. The `npm start` helper launches both local services. The built-in PHP server and Vite proxy describe a development environment; they should not be presented as the final production deployment diagram. Production may use a reverse proxy/web server, TLS termination, PHP-FPM or another supported PHP host, managed MySQL, durable file storage, and separate secret/monitoring services after those decisions are actually made.
+
+## 6. Activity model — create an issue
+
+```mermaid
+flowchart TD
+    S([Start]) --> A[Resident opens new report form]
+    A --> B[Enter category, title, description, typed location, optional photos]
+    B --> C{Client fields valid?}
+    C -- No --> E[Show field error and retain input]
+    E --> B
+    C -- Yes --> D[POST /api/reports with session cookie]
+    D --> F{Authenticated and server validation passes?}
+    F -- No --> G[Return API error; no report is committed]
+    G --> Z([End])
+    F -- Yes --> H[Store image files and begin database transaction]
+    H --> I[Insert ticket, report, photos, and in-app alerts]
+    I --> J{Database work succeeded?}
+    J -- No --> K[Rollback and remove new uploaded files]
+    K --> G
+    J -- Yes --> L[Commit report and notifications]
+    L --> M[Attempt SMTP receipt and ward alerts]
+    M --> N{SMTP accepted message?}
+    N -- No --> O[Log failure; leave report committed]
+    N -- Yes --> P[Continue after SMTP accepts]
+    O --> Q[Return created report]
+    P --> Q
+    Q --> R[Open report detail page]
+    R --> T([End])
+```
+
+## 7. Sequence model — report creation and notifications
+
+```mermaid
+sequenceDiagram
+    actor Resident
+    participant UI as React browser
+    participant API as PHP API / report route
+    participant DB as MySQL
+    participant Mail as SMTP provider
+
