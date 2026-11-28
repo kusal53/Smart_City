@@ -156,3 +156,59 @@ All routes are prefixed by `/api`. Private routes depend on the server session u
 
 ### Recipient rules
 
+- **New report:** author gets a ticket receipt in-app; each authority in that ward gets a new-report in-app alert. Email is sent only to the creator's registered account address.
+- **Status change:** report owner, commenters, and report upvoters receive an in-app status alert, excluding the acting authority. Email is sent only to the report creator's registered account address.
+- **Comment:** report owner gets an in-app alert unless they are the actor. For a reply, the parent comment's author also receives an in-app reply alert. Email is sent only to the report creator when someone else comments or replies, and it includes the comment text.
+- **Votes:** no notification event is generated.
+
+### Live delivery behavior
+
+`notifications_updates()` initializes a cursor at the user's current maximum notification ID when no `after` value is given; subsequent requests retrieve IDs greater than that value. The client checks every five seconds while visible and no more frequently than every fifteen seconds while hidden. Newly received items update the toast/event feed and unread badges. When the app is hidden, a desktop browser notification may be raised if the setting is enabled and browser permission is granted. If the app is closed, this JavaScript does not execute.
+
+### Email behavior and operational caveat
+
+All issue-event email recipients are resolved at the final send boundary from the report creator relationship (`reports.user_id` joined to `users.email`); the resolved account ID must match the saved report owner. No address supplied by the browser or an unrelated caller is used as the destination. Ward authorities and other report followers retain their in-app notifications but do not receive report-related emails. The creator's address must be verified and `email_updates` enabled. Email is sent after the data transaction commits. If SMTP is absent, the mail function returns without sending; if a send throws, the failure is logged and caught. This protects report persistence from mail outages, but the API's success response is not a delivery receipt and there is currently no queue, retry, bounce tracking, or delivery audit row.
+
+The email preferences migration `database/migrations/2026-09-30-enable-email-updates.sql` changes the default to enabled and turns on email updates for existing rows when applied. It should be part of the documented database migration history, not silently substituted by a fresh schema reset. Confirm migration state in each environment.
+
+## 7. Review findings: strengths, limits, and priorities
+
+### Sound foundations in the current implementation
+
+- Browser and backend responsibilities are clearly separated.
+- The API centralizes route handling and JSON error behavior.
+- Account identity comes from a PHP session. Password/PIN/code values use hashing where stored.
+- Status changes enforce authority role and same-ward scope in PHP.
+- Related report/comment/status data and in-app event rows are written together transactionally.
+- Prepared SQL and database keys/foreign keys protect many input and relationship invariants.
+- Email is attempted after commit, so SMTP trouble does not erase a valid civic report or status update.
+- Email templates escape user-controlled display content, and SMTP authentication is attempted after TLS setup according to the configured port path.
+
+### Gaps to resolve for a dependable operational service
+
+| Priority | Gap | Why it matters | Direction |
+|---|---|---|---|
+| High | Synchronous best-effort mail with no delivery state/retry | The user may see a created report while the required email failed; many followers can lengthen one API request. | Use a transactional outbox and worker, idempotent event keys, retry/backoff, terminal-failure status, and a restricted operations view. |
+| High | Status transitions are recorded, but assignments and other officer actions are not | The report timeline cannot explain ownership changes or internal operational decisions that are not status changes. | Extend the append-only event model only after assignment and internal-action rules are defined. |
+| High | No app-level request throttling visible for general sign-in/report/comment routes | Public endpoints can be abused; verification resend has specific limits but that does not protect every action. | Add rate limits and abuse review at the API/reverse proxy, with privacy-conscious logs. |
+| High | CSRF defense is not visible in the reviewed request/session flow | Cookie-authenticated state-changing endpoints should be reviewed for cross-site request protection before public deployment. | Add and validate a CSRF token or a reviewed same-site/request-origin strategy; include direct security tests. |
+| Medium | One `email_updates` switch covers several event classes | A user cannot choose status email while muting comment email, or vice versa. | Add separate event/channel preferences only if product policy needs them; default and consent wording must be clear. |
+| Medium | `sms_alerts` exists without SMS dispatch | A saved “on” value could imply behavior that does not happen. | Hide/disable the control or implement an explicitly consented SMS provider and delivery status. |
+| Medium | Map coordinates are ward centres, not issue positions | Spatial queries or map display would be inaccurate. | Keep map functions out of claims until coordinates come from validated user/GPS selection and ward boundary checks. |
+| Medium | Current state can jump between any valid statuses | The interface is flexible, but formal operational policy and timeline are not enforced. | Decide transition policy; validate it server-side and record every transition. |
+| Medium | Notification endpoints return at most 200 list items and 100 deltas | Older history can disappear from the client list as volume grows; a large delta may require another poll. | Add pagination and a robust cursor/retention policy. |
+| Medium | Notification/mail errors have only server-log visibility | Staff cannot easily distinguish email preference/configuration problems from a mail outage. | Add redacted health checks, event/delivery metrics, and an operations report. Never show credentials. |
+| Medium | No city-wide admin management for authority accounts, departments, or categories | The Officer Queue is ward-scoped; a production operator still needs safe provisioning and ownership maintenance across wards. | Add a restricted admin workflow or a controlled external onboarding procedure. |
+| Low / verify | No dedicated automated test suite is present in the package scripts/file inventory | Regression protection for permission and recipient rules is not represented in source. | Add isolated unit/API tests for high-risk invariants and run them in CI. |
+
+The CSRF, throttling, and deployment observations are review items based on the inspected repository, not proof of an exploitable production service. Recheck after any middleware or hosting layer is included.
+
+## 8. Configuration and safe operational notes
+
+- `api/lib/config.php` reads `api/.env` server-side. Do not commit or reproduce secrets from this file.
+- Database configuration uses host, port, name, user, and password values. The default database name in the code is `complainkendra`.
+- SMTP configuration uses a host, port, optional username/password, and sender address/name. `APP_URL` is used to build report links in email.
+- The SMTP implementation uses port 465 as implicit TLS; other configured ports take the STARTTLS path before authentication.
+- For local development both PHP API and Vite must run; Vite by itself cannot serve database/API operations.
+- `npm run db:setup` executes destructive schema creation and sample seeding; do not run it against a database containing real user data.
+
