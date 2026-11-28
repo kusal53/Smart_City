@@ -102,3 +102,57 @@ The authoritative definition is `database/schema.sql`. The following summary kee
 
 ### Important relational behaviors
 
+- Deleting a user cascades through several user-owned records; deleting a ward is restricted while users/reports refer to it.
+- Deleting a report cascades to photos, votes, comments, and notifications that refer to it.
+- Deleting a comment cascades to replies and comment votes under the schema.
+- A notification's `actor_id` becomes null if the actor is deleted, preserving the recipient's event row unless another cascading relation removes it.
+- The report row holds the current status and resolution details; each new report and subsequent status transition is also recorded in `report_status_history`. Older reports created before the migration are not backfilled.
+
+## 5. API route catalogue
+
+All routes are prefixed by `/api`. Private routes depend on the server session unless specifically noted. Error response shape is generally `{ "message": "..." }`.
+
+| Method and path | Handler / use | Authorization notes |
+|---|---|---|
+| `GET /auth/me` | Load current session/account | Session may be absent; used to initialize the client. |
+| `POST /auth/signup` | Create pending account and send verification code | Validates account input; no active session until verification. |
+| `POST /auth/login` | Validate password and begin sign-in flow | Unverified accounts resume email confirmation; optional PIN can be required. |
+| `POST /auth/verify-pin` | Complete optional PIN challenge | Uses pending server-side authentication state. |
+| `POST /auth/verify-email` | Verify code and activate account | Uses pending verification session and attempt/expiry rules. |
+| `POST /auth/resend-code` | Resend verification code | Resend cooldown and send-count rules apply. |
+| `POST /auth/logout` | Clear current session | Current account/session. |
+| `POST /auth/forgot-password` | Start password recovery | Sends a recovery message subject to mail configuration. |
+| `POST /auth/change-password` | Change password | Authenticated account. |
+| `POST /auth/two-factor` | Configure/disable the optional PIN | Authenticated account. |
+| `GET /wards` | Return ward options | No session requirement is visible in the handler. |
+| `PUT /profile` | Update name, mobile, area, bio, ward, avatar | Authenticated account; residents may change ward; authority accounts cannot self-reassign. |
+| `DELETE /profile` | Delete own account and associated files | Authenticated account; clears session. |
+| `GET /reports` | List reports with ward/mine scope, filters, search, limit, offset, and matching total | Authenticated; the API scopes by session user. |
+| `GET /reports/stats` | Return personal status counts and ward total | Authenticated. |
+| `GET /reports/authority-stats` | Return ward-wide status counts and new reports from the last 24 hours | Authenticated ward authority only. |
+| `POST /reports` | Create report, photos, initial notification, email attempt | Authenticated; report ward comes from current account. |
+| `GET /reports/{id}` | Return report detail | Authenticated. |
+| `GET /reports/{id}/history` | Return newest-first status events | Report owner or account in that report's ward. |
+| `POST /reports/{id}/upvote` | Toggle report vote | Authenticated. |
+| `POST /reports/{id}/status` | Change status and notify followers | Authenticated authority in the same ward; resolution summary required on resolve. |
+| `GET /reports/{id}/comments` | Return report thread | Authenticated; report must exist. |
+| `POST /reports/{id}/comments` | Add comment/reply and notify relevant people | Authenticated; parent reply must belong to same report. |
+| `POST /comments/{id}/upvote` | Toggle comment vote | Authenticated. |
+| `GET /notifications` | Return up to 200 user's notifications and unread count | Authenticated and recipient-scoped. |
+| `GET /notifications/unread` | Return unread count | Authenticated. |
+| `GET /notifications/updates?after={id}` | Return up to 100 new rows, unread count, and cursor | Authenticated; cursor must be numeric; result is current user's only. |
+| `POST /notifications/read` | Mark all current user's rows read | Authenticated and recipient-scoped. |
+| `POST /notifications/{id}/read` | Mark one current user's row read | Authenticated and recipient-scoped. |
+| `DELETE /notifications/{id}` | Delete one current user's notification | Authenticated and recipient-scoped. |
+| `DELETE /notifications` | Clear current user's notification rows | Authenticated and recipient-scoped. |
+| `GET /settings` | Return current user's settings | Authenticated. |
+| `PUT /settings` | Update one or more channel preferences | Authenticated; accepts boolean/0/1 forms only. |
+
+## 6. Notification implementation details
+
+### Persistent event creation
+
+`api/routes/notifications.php` is the single event writer. Its `notify` helper rejects an empty recipient and normally suppresses self-notification, truncates title/body to schema limits, and inserts a notification row. Report creation deliberately writes a system-attributed receipt to the reporter, then alerts authorities in the ward. `notify_many` de-duplicates a set of recipient IDs. `report_followers` combines the report author, commenters, and report upvoters using `UNION`, then limits recipients to people who still have report access and excludes the actor. `ward_officers` selects authority accounts whose `ward_id` matches the report.
+
+### Recipient rules
+
